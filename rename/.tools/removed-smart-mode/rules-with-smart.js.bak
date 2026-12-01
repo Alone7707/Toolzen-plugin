@@ -1,0 +1,500 @@
+// 五种重命名模式的规则引擎。全部为纯函数：输入条目与规则，输出新文件名。
+
+import { formatNumber, formatDate, supportsPadding } from './format.js'
+import { splitName, joinPath } from './files.js'
+
+export { supportsPadding }
+
+/** 转义正则元字符。 */
+function escapeRegExp(text) {
+  return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** 校验用户输入的正则是否可用。 */
+export function isValidRegex(pattern) {
+  if (!pattern) return true
+  try {
+    new RegExp(pattern)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** 判断正则是否可能匹配空串（会造成插入型替换）。 */
+export function regexMatchesEmpty(pattern) {
+  try {
+    return new RegExp(pattern).test('')
+  } catch {
+    return false
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 查找替换
+// ---------------------------------------------------------------------------
+
+/** 按规则列表依次对文件名做查找替换。 */
+export function applyFindReplace(name, options = {}) {
+  const includeExtension = Boolean(options.includeExtension)
+  const parts = splitName(name)
+  let target = includeExtension ? String(name) : parts.stem
+  for (const rule of options.rules || []) {
+    if (rule.enabled === false) continue
+    const find = String(rule.find ?? '')
+    if (!find) continue
+    const replacement = String(rule.replace ?? '')
+    try {
+      if (rule.regex) {
+        target = target.replace(new RegExp(find, rule.caseSensitive ? 'g' : 'gi'), replacement)
+      } else if (rule.caseSensitive) {
+        target = target.split(find).join(replacement)
+      } else {
+        target = target.replace(new RegExp(escapeRegExp(find), 'gi'), () => replacement)
+      }
+    } catch {
+      // 非法正则跳过，界面单独提示。
+    }
+  }
+  const result = includeExtension ? target : target + parts.extension
+  return { name: result, changed: result !== name }
+}
+
+// ---------------------------------------------------------------------------
+// 智能重命名
+// ---------------------------------------------------------------------------
+
+const AD_WORDS = /(官网|官方|正版|免费|下载|资源|首发|高清|无水印|完整版|修复版|重制版|全集|打包|更多|公众号|微信|客服|站长|收藏|推荐|精选|侵权|联系|www\.|https?:|\.com|\.cn|\.net|\.org)/i
+// 推广特征词。
+const BRACKET_SECTION = /[【\[(（][^】\])）]{0,40}[】\])）]/g
+// 成对括号段落。
+const URL_SECTION = /https?:\/\/[^\s/]+(?:\/\S*)?|www\.[^\s，,。）)]*/gi
+// 网址。
+const CONTACT_SECTION = /[（(【\[]?\s*(?:QQ|qq|Q群|微信|weixin|wx|vx|VX)\s*[:：]?\s*\d{5,}\s*[)）】\]]?|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|[（(【\[]?\s*1[3-9]\d{9}\s*[)）】\]]?/g
+// 联系方式。
+const EMOJI_SECTION = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{2700}-\u{27BF}]/gu
+// 表情与装饰符号。
+const TIMESTAMP_SECTION = /\b1[0-9]{9}(?:[0-9]{3})?\b/g
+// 10 位或 13 位时间戳。
+const LEADING_INDEX = /^\s*(?:第\s*[0-9]+\s*[集期课章节话卷部篇季]|\d{1,3}\s*[-_.、,．]\s*|\(\s*\d{1,3}\s*\)\s*|\[\s*\d{1,3}\s*\]\s*|\d{1,3}\s+)/
+
+const FULL_TO_HALF_MAP = (() => {
+  const map = new Map()
+  for (let code = 0xff01; code <= 0xff5e; code += 1) {
+    map.set(String.fromCharCode(code), String.fromCharCode(code - 0xfee0))
+  }
+  map.set('\u3000', ' ')
+  return map
+})()
+// 全角字符映射。
+
+const PUNCT_MAP = new Map(Object.entries({
+  '，': ',', '。': '.', '！': '!', '？': '?', '：': ':', '；': ';', '、': ',',
+  '（': '(', '）': ')', '《': '<', '》': '>', '“': '"', '”': '"', '‘': "'", '’': "'",
+  '—': '-', '－': '-', '～': '~', '·': '.', '…': '...', '　': ' '
+}))
+// 中文标点映射。
+
+const TRADITIONAL_PAIRS = [
+  '檔档', '圖图', '電电', '視视', '頻频', '樂乐', '學学', '習习', '課课', '業业', '資资', '訊讯', '網网', '絡络',
+  '體体', '統统', '環环', '節节', '個个', '們们', '這这', '為为', '與与', '從从', '會会', '無无', '開开', '關关',
+  '門门', '間间', '時时', '對对', '錯错', '過过', '進进', '遠远', '邊边', '達达', '週周', '適适', '選选', '擇择',
+  '記记', '錄录', '設设', '計计', '訓训', '練练', '講讲', '話话', '語语', '讀读', '書书', '寫写', '報报', '導导',
+  '標标', '準准', '題题', '類类', '種种', '級级', '組组', '織织', '庫库', '廠厂', '區区', '縣县', '鄉乡', '鎮镇',
+  '營营', '產产', '財财', '貨货', '質质', '費费', '買买', '賣卖', '價价', '購购', '銀银', '錢钱', '鐵铁', '銅铜',
+  '鋼钢', '車车', '輛辆', '輪轮', '機机', '構构', '樹树', '橋桥', '樓楼', '層层', '牆墙', '園园', '場场', '廣广',
+  '廳厅', '廚厨', '燈灯', '熱热', '燒烧', '煙烟', '濕湿', '溫温', '滅灭', '藥药', '醫医', '護护', '檢检', '驗验',
+  '數数', '據据', '藝艺', '術术', '動动', '態态', '勢势', '員员', '單单', '雙双', '剝剥', '劃划', '剛刚', '創创',
+  '刪删', '別别', '務务', '勞劳', '匯汇', '參参', '嚴严', '國国', '團团', '圓圆', '圍围', '壓压', '墊垫', '壞坏',
+  '備备', '複复', '復复', '歲岁', '歷历', '殘残', '殺杀', '殼壳', '氣气', '決决', '沒没', '沖冲', '減减', '湊凑',
+  '滿满', '濟济', '瀏浏', '澤泽', '濃浓', '濤涛', '瀉泻', '灑洒', '烏乌', '犧牺', '狀状', '獨独', '獲获', '獻献',
+  '瑪玛', '現现', '畢毕', '異异', '當当', '疇畴', '疊叠', '發发', '監监', '蓋盖', '盤盘', '眾众', '矯矫', '確确',
+  '碼码', '礙碍', '禮礼', '禱祷', '稱称', '積积', '穩稳', '窮穷', '竊窃', '筆笔', '範范', '築筑', '簡简', '籃篮',
+  '糧粮', '糾纠', '紀纪', '約约', '紅红', '紋纹', '納纳', '純纯', '紙纸', '細细', '終终', '結结', '絕绝', '給给',
+  '絲丝', '經经', '綠绿', '維维', '綱纲', '線线', '編编', '緩缓', '縮缩', '總总', '績绩', '繼继', '續续', '纖纤',
+  '羅罗', '聖圣', '聞闻', '聯联', '聲声', '職职', '聽听', '肅肃', '協协', '脅胁', '脈脉', '腦脑', '腳脚', '脫脱',
+  '臉脸', '臨临', '舉举', '舊旧', '華华', '萬万', '葉叶', '蘇苏', '蘭兰', '處处', '號号', '蟲虫', '補补', '裝装',
+  '褲裤', '見见', '規规', '親亲', '覺觉', '觀观', '訂订', '討讨', '訪访', '許许', '訴诉', '診诊', '評评', '詞词',
+  '試试', '詩诗', '詳详', '認认', '誌志', '誠诚', '誤误', '說说', '誰谁', '調调', '談谈', '請请', '論论', '諮咨',
+  '謝谢', '讓让', '貝贝', '負负', '貢贡', '貧贫', '責责', '貴贵', '賤贱', '賬账', '賭赌', '賽赛', '贈赠', '趕赶',
+  '趙赵', '跡迹', '踐践', '軍军', '軟软', '較较', '載载', '輕轻', '輝辉', '輩辈', '輸输', '轉转', '辦办', '農农',
+  '運运', '違违', '遺遗', '郵邮', '釋释', '針针', '釘钉', '鈔钞', '鈴铃', '銷销', '鎖锁', '鍋锅', '鐘钟', '鍵键',
+  '鏈链', '鏡镜', '鑰钥', '鑽钻', '長长', '閉闭', '陣阵', '隊队', '階阶', '際际', '隨随', '隱隐', '雖虽', '雜杂',
+  '雞鸡', '離离', '難难', '雲云', '靜静', '頁页', '頂顶', '項项', '順顺', '須须', '預预', '領领', '頭头', '顆颗',
+  '願愿', '顧顾', '顯显', '飛飞', '飯饭', '飲饮', '館馆', '馬马', '髮发', '鬥斗', '魚鱼', '鮮鲜', '鳥鸟', '鳳凤',
+  '鷹鹰', '麥麦', '黃黄', '點点', '黨党', '齊齐', '齒齿', '龍龙', '龜龟'
+]
+// 繁体到简体的常用字对（每项两个字符）。
+
+const TRADITIONAL_MAP = new Map(TRADITIONAL_PAIRS.map((pair) => [pair[0], pair[1]]))
+// 繁体到简体的查表。
+
+const CJK_DIGITS = { 零: 0, 〇: 0, 一: 1, 壹: 1, 二: 2, 貳: 2, 贰: 2, 两: 2, 兩: 2, 三: 3, 叁: 3, 四: 4, 肆: 4, 五: 5, 伍: 5, 六: 6, 陆: 6, 七: 7, 柒: 7, 八: 8, 捌: 8, 九: 9, 玖: 9 }
+// 中文数字字符。
+const CJK_UNITS = { 十: 10, 拾: 10, 百: 100, 佰: 100, 千: 1000, 仟: 1000, 万: 10000, 萬: 10000 }
+// 中文数字单位。
+const CJK_RUN = /[零〇一二三四五六七八九十百千万两壹贰貳叁肆伍陆柒捌玖拾佰仟萬]+/g
+// 连续中文数字段落。
+
+/** 把一段中文数字转成整数，无法解析时返回 null。 */
+function cjkRunToNumber(run) {
+  let total = 0
+  let pending = 0
+  let seen = false
+  for (const char of run) {
+    if (char in CJK_DIGITS) {
+      pending = CJK_DIGITS[char]
+      seen = true
+      continue
+    }
+    const unit = CJK_UNITS[char]
+    if (!unit) return null
+    if (unit === 10000) {
+      total = (total + (pending || 1)) * unit
+      pending = 0
+    } else {
+      total += (pending || 1) * unit
+      pending = 0
+    }
+    seen = true
+  }
+  if (!seen) return null
+  return total + pending
+}
+
+/** 智能重命名可开关的动作定义，顺序即执行顺序。 */
+export const SMART_OPS = [
+  { id: 'removeUrl', label: '去除网址', group: '清理', hint: '删掉 http(s) 与 www 开头的网址片段' },
+  { id: 'removeContact', label: '去除联系方式', group: '清理', hint: '删掉 QQ、微信、邮箱、手机号' },
+  { id: 'removeAdBracket', label: '去除广告括号', group: '清理', hint: '只删除含推广词的括号段落' },
+  { id: 'removeBracket', label: '去除全部括号', group: '清理', hint: '删除 （）【】[] 及其中的内容' },
+  { id: 'removeEmoji', label: '去除表情符号', group: '清理', hint: '删除 emoji 与装饰性符号' },
+  { id: 'removeTimestamp', label: '去除时间戳', group: '清理', hint: '删除 10 位或 13 位数字时间戳' },
+  { id: 'fullToHalf', label: '全角转半角', group: '空格与标点', hint: 'ＡＢＣ１２３ → ABC123' },
+  { id: 'trim', label: '去首尾空格', group: '空格与标点', hint: '去掉名称两端的空白' },
+  { id: 'collapseSpace', label: '合并连续空格', group: '空格与标点', hint: '多个空格合并为一个' },
+  { id: 'chinesePunct', label: '中文标点转英文', group: '空格与标点', hint: '，。！？：（）→ ,.!?:()' },
+  { id: 'caseMode', label: '统一大小写', group: '大小写', hint: '小写 / 大写 / 词首大写' },
+  { id: 'removeLeadingIndex', label: '去掉开头序号', group: '数字与日期', hint: '去掉「第03集」「01_」这类前缀' },
+  { id: 'chineseNumber', label: '中文数字转阿拉伯', group: '数字与日期', hint: '第三集 → 第3集' },
+  { id: 'normalizeDate', label: '日期规范化', group: '数字与日期', hint: '20240118 → 2024-01-18' },
+  { id: 'collapseRepeat', label: '去掉重复片段', group: '归纳', hint: '标题标题 → 标题' },
+  { id: 'toSimplified', label: '繁体转简体', group: '归纳', hint: '按常用字表转换' },
+  { id: 'removeSymbols', label: '去除特殊符号', group: '归纳', hint: '只保留文字、数字与常用分隔符' },
+  { id: 'truncate', label: '截断过长名称', group: '归纳', hint: '超出长度上限时截断' }
+]
+
+/** 智能重命名预设。 */
+export const SMART_PRESETS = [
+  {
+    id: 'download',
+    label: '下载文件清理',
+    on: { removeUrl: true, removeContact: true, removeAdBracket: true, removeTimestamp: true, collapseSpace: true, trim: true },
+    spaceTo: 'underscore',
+    caseMode: 'keep'
+  },
+  {
+    id: 'photo',
+    label: '照片相册',
+    on: { normalizeDate: true, fullToHalf: true, trim: true, collapseSpace: true, removeSymbols: true },
+    spaceTo: 'hyphen',
+    caseMode: 'lower'
+  },
+  {
+    id: 'video',
+    label: '影视资源',
+    on: { removeBracket: true, removeUrl: true, removeAdBracket: true, normalizeDate: true, trim: true },
+    spaceTo: 'dot',
+    caseMode: 'keep'
+  },
+  {
+    id: 'document',
+    label: '文档资料',
+    on: { trim: true, collapseSpace: true, chinesePunct: true, removeLeadingIndex: true, toSimplified: true },
+    spaceTo: 'space',
+    caseMode: 'keep'
+  },
+  {
+    id: 'code',
+    label: '代码文件',
+    on: { removeSymbols: true, trim: true, collapseSpace: true, truncate: true },
+    spaceTo: 'hyphen',
+    caseMode: 'lower',
+    truncateLength: 60
+  }
+]
+
+/** 空格替换方式。 */
+export const SPACE_MODES = [
+  { value: 'space', label: '保留空格' },
+  { value: 'underscore', label: '下划线 _' },
+  { value: 'hyphen', label: '连字符 -' },
+  { value: 'dot', label: '圆点 .' },
+  { value: 'none', label: '直接删除' }
+]
+
+/** 大小写方式。 */
+export const CASE_MODES = [
+  { value: 'keep', label: '保持不变' },
+  { value: 'lower', label: '全部小写' },
+  { value: 'upper', label: '全部大写' },
+  { value: 'title', label: '每个词首字母大写' },
+  { value: 'sentence', label: '句首字母大写' }
+]
+
+/** 按开关对主名做智能清理。 */
+export function applySmart(name, options = {}) {
+  const parts = splitName(name)
+  const on = options.on || {}
+  let text = parts.stem
+  if (on.removeUrl) text = text.replace(URL_SECTION, '')
+  if (on.removeContact) text = text.replace(CONTACT_SECTION, '')
+  if (on.removeAdBracket) text = text.replace(BRACKET_SECTION, (section) => (AD_WORDS.test(section) ? '' : section))
+  if (on.removeBracket) text = text.replace(BRACKET_SECTION, '')
+  if (on.removeEmoji) text = text.replace(EMOJI_SECTION, '')
+  if (on.removeTimestamp) text = text.replace(TIMESTAMP_SECTION, '')
+  if (on.fullToHalf) text = text.replace(/[^\u0000-\u007f]/g, (char) => FULL_TO_HALF_MAP.get(char) ?? char)
+  if (on.trim) text = text.trim()
+  if (on.collapseSpace) text = text.replace(/\s+/g, ' ')
+  if (on.chinesePunct) text = text.replace(/[，。！？：；、（）《》“”‘’—－～·…　]/g, (char) => PUNCT_MAP.get(char) ?? char)
+  if (on.removeLeadingIndex) text = text.replace(LEADING_INDEX, '')
+  if (on.chineseNumber) {
+    text = text.replace(CJK_RUN, (run, offset) => {
+      const before = text.slice(Math.max(0, offset - 2), offset)
+      const after = text.slice(offset + run.length, offset + run.length + 2)
+      const marker = '第共卷集期章节部篇季课话号组页'
+      const adjacent = [...before].some((char) => marker.includes(char)) || [...after].some((char) => marker.includes(char))
+      const multi = run.length > 1 && /[十百千万拾佰仟萬]/.test(run)
+      if (!adjacent && !multi) return run
+      const value = cjkRunToNumber(run)
+      return value && value > 0 ? String(value) : run
+    })
+  }
+  if (on.normalizeDate) {
+    // 分支顺序按最长优先，避免 20240118 被解析成 2024-01-01 + 残留 8。
+    text = text.replace(
+      /((?:19|20)\d{2})[年.\-_/]?(1[0-2]|0?[1-9])[月.\-_/]?(3[01]|[12]\d|0?[1-9])日?/g,
+      (match, year, month, day) => `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+    )
+  }
+  if (on.collapseRepeat) {
+    const halves = text.match(/^([\s\S]{2,40})\1$/)
+    if (halves) text = halves[1]
+    text = text.replace(/([\u4e00-\u9fa5]{2,6})\1/g, '$1')
+    text = text.replace(/\b([A-Za-z0-9]{3,})\s+\1\b/g, '$1')
+  }
+  if (on.toSimplified) text = text.replace(/[\u4e00-\u9fa5]/g, (char) => TRADITIONAL_MAP.get(char) ?? char)
+  if (on.removeSymbols) text = text.replace(/[^\p{L}\p{N}\s\-_.()[\]（）【】]/gu, '')
+  const caseMode = options.caseMode || 'keep'
+  if (caseMode === 'lower') text = text.toLowerCase()
+  else if (caseMode === 'upper') text = text.toUpperCase()
+  else if (caseMode === 'title') text = text.replace(/(^|\s)(\S)/g, (match, space, char) => space + char.toUpperCase())
+  else if (caseMode === 'sentence') text = text.replace(/^(\s*)(\S)/, (match, space, char) => space + char.toUpperCase())
+  const spaceTo = options.spaceTo || 'space'
+  if (spaceTo !== 'space') {
+    const replacement = spaceTo === 'underscore' ? '_' : spaceTo === 'hyphen' ? '-' : spaceTo === 'dot' ? '.' : ''
+    text = text.replace(/\s+/g, replacement)
+  }
+  if (on.truncate) {
+    const limit = Math.max(1, Number(options.truncateLength) || 60)
+    if (text.length > limit) text = text.slice(0, limit)
+  }
+  text = text
+    .replace(/([_\-.]){2,}/g, '$1')
+    .replace(/^[\s_\-.]+|[\s_\-.]+$/g, '')
+  return { name: text + parts.extension, changed: text + parts.extension !== name }
+}
+
+// ---------------------------------------------------------------------------
+// 插入内容
+// ---------------------------------------------------------------------------
+
+/** 「文件信息」可插入的字段。 */
+export const INFO_FIELDS = [
+  { value: 'name', label: '原文件名' },
+  { value: 'extension', label: '扩展名' },
+  { value: 'index', label: '序号' },
+  { value: 'size', label: '文件大小' },
+  { value: 'modified', label: '修改时间' },
+  { value: 'created', label: '创建时间' },
+  { value: 'folder', label: '所在文件夹' },
+  { value: 'parent', label: '上级文件夹' },
+  { value: 'path', label: '完整路径' },
+  { value: 'length', label: '名称长度' }
+]
+
+/** 插入位置选项。 */
+export const POSITIONS = [
+  { value: 'start', label: '开头' },
+  { value: 'index', label: '指定位置' },
+  { value: 'end', label: '末尾' }
+]
+
+/** 按字段取值。 */
+function infoValue(entry, field, index, options) {
+  const parts = splitName(entry.name)
+  switch (field) {
+    case 'name':
+      return parts.stem
+    case 'extension':
+      return options.keepExtensionDot ? parts.extension : parts.extension.replace(/^\./, '')
+    case 'index':
+      return formatNumber(index + 1, { type: 'arabic', pad: options.indexPad || 0 })
+    case 'size':
+      return String(entry.size)
+    case 'modified':
+      return formatDate(entry.modifiedAt, options.dateFormat)
+    case 'created':
+      return formatDate(entry.createdAt, options.dateFormat)
+    case 'folder': {
+      const segments = String(entry.directory).split(/[\\/]/).filter(Boolean)
+      return segments[segments.length - 1] || ''
+    }
+    case 'parent': {
+      const segments = String(entry.directory).split(/[\\/]/).filter(Boolean)
+      return segments[segments.length - 2] || ''
+    }
+    case 'path':
+      return entry.directory
+    case 'length':
+      return String(entry.name.length)
+    default:
+      return ''
+  }
+}
+
+/** 组装要插入的内容文本。 */
+export function buildInsertContent(entry, index, options = {}) {
+  const type = options.contentType || 'text'
+  if (type === 'text') {
+    const text = String(options.text ?? '').replace(/[\r\n]+/g, ' ')
+    return text || null
+  }
+  if (type === 'sequence') {
+    const sequence = options.sequence || {}
+    return formatNumber((Number(sequence.start) || 1) + index * (Number(sequence.step) || 1), sequence)
+  }
+  const fields = Array.isArray(options.infoFields) ? options.infoFields : []
+  const values = fields.map((field) => infoValue(entry, field, index, options)).filter((value) => value !== '')
+  if (!values.length) return null
+  const separator = options.infoSeparator ?? '_'
+  return values.join(separator)
+}
+
+/** 把内容按位置插入主名。 */
+export function applyInsert(entry, index, options = {}) {
+  const content = buildInsertContent(entry, index, options)
+  if (content === null) return { name: entry.name, changed: false, empty: true }
+  const parts = splitName(entry.name)
+  let target
+  if (options.position === 'start') target = content + parts.stem
+  else if (options.position === 'index') {
+    const position = Math.max(0, Math.min(Number(options.positionIndex) || 0, parts.stem.length))
+    target = parts.stem.slice(0, position) + content + parts.stem.slice(position)
+  } else target = parts.stem + content
+  const name = target + parts.extension
+  return { name, changed: name !== entry.name }
+}
+
+// ---------------------------------------------------------------------------
+// 自动编号
+// ---------------------------------------------------------------------------
+
+/** 按编号规则生成新名称；关闭「保留原文件名」时名称完全由前后字符与序号组成。 */
+export function applyAutoNumber(entry, index, options = {}) {
+  const parts = splitName(entry.name)
+  const sequence = options.sequence || {}
+  const start = Number(sequence.start) || 1
+  const step = Number(sequence.step) || 1
+  const number = formatNumber(start + index * step, sequence)
+  const body = `${options.prefix ?? ''}${number}${options.suffix ?? ''}`
+  if (!options.keepOriginal) {
+    const name = body + parts.extension
+    return { name, changed: name !== entry.name }
+  }
+  const name = options.originalPosition === 'start' ? body + entry.name : parts.stem + body + parts.extension
+  return { name, changed: name !== entry.name }
+}
+
+// ---------------------------------------------------------------------------
+// 统一入口
+// ---------------------------------------------------------------------------
+
+/** 按当前模式计算条目的目标文件名。 */
+export function computeTargetName(entry, index, mode, rules) {
+  switch (mode) {
+    case 'find':
+      return applyFindReplace(entry.name, rules.find).name
+    case 'smart':
+      return applySmart(entry.name, rules.smart).name
+    case 'insert':
+      return applyInsert(entry, index, rules.insert).name
+    case 'number':
+      return applyAutoNumber(entry, index, rules.number).name
+    case 'manual': {
+      const value = rules.manual?.map?.[entry.key]
+      return typeof value === 'string' && value !== '' ? value : entry.name
+    }
+    default:
+      return entry.name
+  }
+}
+
+/** 默认规则集合，同时作为「恢复默认」的基准。 */
+export function createDefaultRules() {
+  return {
+    find: {
+      includeExtension: false,
+      rules: [{ id: 'rule-1', find: '', replace: '', regex: false, caseSensitive: false, enabled: true }]
+    },
+    smart: {
+      on: {
+        removeUrl: true,
+        removeContact: true,
+        removeAdBracket: true,
+        removeBracket: false,
+        removeEmoji: true,
+        removeTimestamp: true,
+        fullToHalf: true,
+        trim: true,
+        collapseSpace: true,
+        chinesePunct: true,
+        removeLeadingIndex: true,
+        chineseNumber: true,
+        normalizeDate: false,
+        collapseRepeat: false,
+        toSimplified: false,
+        removeSymbols: false,
+        truncate: false
+      },
+      spaceTo: 'underscore',
+      caseMode: 'keep',
+      truncateLength: 60
+    },
+    insert: {
+      contentType: 'text',
+      position: 'end',
+      positionIndex: 0,
+      text: '',
+      infoFields: [],
+      infoSeparator: '_',
+      keepExtensionDot: false,
+      dateFormat: 'YYYY-MM-DD',
+      indexPad: 0,
+      sequence: { start: 1, step: 1, type: 'arabic', pad: 0, padChar: '0' }
+    },
+    number: {
+      prefix: '',
+      suffix: '',
+      keepOriginal: false,
+      originalPosition: 'end',
+      sequence: { start: 1, step: 1, type: 'arabic', pad: 3, padChar: '0' }
+    },
+    manual: { map: {} }
+  }
+}
+
+/** 组合最终目标路径。 */
+export function targetPathOf(entry, targetName) {
+  return joinPath(entry.directory, targetName)
+}

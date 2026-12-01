@@ -1,0 +1,352 @@
+/* Typora 风格：源码标记弱化、结构元素直接呈现最终排版。 */
+
+/* ---------- 标题 ----------
+ * 垂直间距必须用 padding，不能用 margin：CodeMirror 依赖行的
+ * getBoundingClientRect() 推算坐标，而 rect 不含 margin，
+ * 用 margin 会让人每经过一个标题，点击定位就往下偏移若干行。
+ */
+.tzmd .cm-h1 {
+  font-size: 2em;
+  font-weight: 700;
+  line-height: 1.3;
+  padding-top: 0.9em;
+  letter-spacing: -0.01em;
+}
+.tzmd .cm-h2 {
+  font-size: 1.55em;
+  font-weight: 700;
+  line-height: 1.35;
+  padding-top: 1.1em;
+  letter-spacing: -0.008em;
+}
+.tzmd .cm-h3 {
+  font-size: 1.28em;
+  font-weight: 650;
+  line-height: 1.4;
+  padding-top: 1.1em;
+}
+.tzmd .cm-h4 {
+  font-size: 1.1em;
+  font-weight: 650;
+  padding-top: 1em;
+}
+.tzmd .cm-h5,
+.tzmd .cm-h6 {
+  font-size: 1em;
+  font-weight: 650;
+  color: var(--text-2);
+  padding-top: 1em;
+}
+/* 标题底部的细分隔线：只给一级、二级，模拟 Typora 的 h1 下划。 */
+.tzmd .cm-h1-line {
+  border-bottom: 1px solid var(--sep-soft);
+  padding-bottom: 0.22em;
+}
+
+/* 结构符号：失焦时隐藏（Typora 行为）。聚焦行用 .cm-activeLine 恢复。 */
+.tzmd .cm-hide-syntax {
+  display: none;
+}
+
+/* 标题井号：聚焦时以极弱灰色显示，避免闪烁。 */
+.tzmd .cm-md-mark {
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+/* ---------- 强调 ---------- */
+.tzmd .cm-strong {
+  font-weight: 700;
+}
+.tzmd .cm-em {
+  font-style: italic;
+}
+.tzmd .cm-strike {
+  text-decoration: line-through;
+  color: var(--text-2);
+}
+
+/* 行内代码：使用等宽字体与浅底。 */
+.tzmd .cm-inline-code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  background: var(--surface-sunken);
+  border-radius: 4px;
+  padding: 0.1em 0.28em;
+}
+
+/* ---------- 引用 ---------- */
+.tzmd .cm-quote-line {
+  border-left: 3px solid var(--sep);
+  padding-left: 0.9em;
+  color: var(--text-2);
+}
+
+/* ---------- 列表 ---------- */
+.tzmd .cm-list-line {
+  padding-left: 0.15em;
+}
+.tzmd .cm-list-bullet {
+  color: var(--accent);
+  font-weight: 600;
+}
+/* 无序列表圆点 Widget：颜色跟随强调色，尺寸与正文对齐。 */
+.tzmd .cm-list-dot {
+  color: var(--accent);
+  font-weight: 700;
+  display: inline-block;
+  width: 0.5em;
+  margin-right: 0.28em;
+}
+.tzmd .cm-list-number {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.tzmd .cm-task-checkbox {
+  display: inline-block;
+  vertical-align: -0.06em;
+  margin-right: 0.45em;
+  width: 1em;
+  height: 1em;
+  border: 1.5px solid var(--text-3);
+  border-radius: 4px;
+  cursor: pointer;
+  position: relative;
+  top: 0.02em;
+}
+.tzmd .cm-task-checkbox.is-checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.tzmd .cm-task-checkbox.is-checked::after {
+  content: "";
+  position: absolute;
+  left: 0.26em;
+  top: 0.06em;
+  width: 0.3em;
+  height: 0.6em;
+  border: solid #fff;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+}
+.tzmd .cm-task-line.is-checked {
+  color: var(--text-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--text-3);
+}
+
+/* ---------- 分隔线 ---------- */
+.tzmd .cm-hr-line {
+  position: relative;
+  height: 1.2em;
+  color: transparent;
+}
+.tzmd .cm-hr-line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid var(--sep);
+}
+
+/* ---------- 代码块 ---------- */
+.tzmd .cm-codeblock-line {
+  background: var(--surface-sunken);
+  font-family: var(--mono);
+  font-size: 0.88em;
+  line-height: 1.6;
+}
+.tzmd .cm-codeblock-start {
+  border-radius: 8px 8px 0 0;
+  padding-top: 0.5em;
+  padding-left: 0.9em !important;
+  padding-right: 0.9em !important;
+  color: var(--text-3);
+  font-size: 0.8em;
+  font-family: var(--sans);
+}
+.tzmd .cm-codeblock-middle {
+  padding-left: 0.9em !important;
+  padding-right: 0.9em !important;
+}
+.tzmd .cm-codeblock-end {
+  border-radius: 0 0 8px 8px;
+  padding-bottom: 0.5em;
+  padding-left: 0.9em !important;
+  padding-right: 0.9em !important;
+  color: transparent;
+}
+.tzmd .cm-codeblock-middle.cm-codeblock-only {
+  border-radius: 8px;
+}
+.tzmd .cm-codeblock-start.cm-codeblock-only {
+  border-radius: 8px;
+}
+.tzmd .cm-inline-code-block,
+.tzmd .cm-codeblock-line .cm-line {
+  font-family: var(--mono);
+}
+/* 代码块内的语法高亮 token：由 markdown-it/highlight 之外的行内高亮器着色。 */
+.tzmd .tok-keyword { color: #a626a4; }
+.tzmd .tok-string { color: #50a14f; }
+.tzmd .tok-number { color: #986801; }
+.tzmd .tok-comment { color: var(--text-3); font-style: italic; }
+.tzmd .tok-function { color: #4078f2; }
+.tzmd .tok-tag { color: #e45649; }
+.tzmd .tok-attr { color: #986801; }
+.tzmd .tok-punct { color: var(--text-2); }
+.tzmd.is-dark .tok-keyword { color: #c678dd; }
+.tzmd.is-dark .tok-string { color: #98c379; }
+.tzmd.is-dark .tok-number { color: #d19a66; }
+.tzmd.is-dark .tok-function { color: #61afef; }
+.tzmd.is-dark .tok-tag { color: #e06c75; }
+.tzmd.is-dark .tok-attr { color: #d19a66; }
+
+/* ---------- 表格 ---------- */
+/* 参照 Typora：浅灰表头、无外框、仅用横线分隔行，列与列之间不加竖线。 */
+.tzmd .cm-tr {
+  display: grid;
+  align-items: stretch;
+  font-family: var(--sans);
+  font-size: 15.5px;
+  line-height: 1.65;
+  background: var(--surface);
+  border-bottom: 1px solid var(--sep);
+}
+
+/* 承载 widget 的行：把 line-height 归零，行高完全由 widget 决定。
+ * 源码态的行不带 .cm-table-rendered，仍按正常行高显示。
+ */
+.tzmd .cm-line.cm-table-rendered {
+  line-height: 0;
+  font-size: 0;
+}
+
+.tzmd .cm-tr-head {
+  background: var(--surface-2);
+  font-weight: 700;
+  border-bottom: 1px solid var(--sep);
+}
+
+/* 分隔行是纯结构标记，不占高度、不画线。 */
+.tzmd .cm-tr-sep {
+  height: 0;
+  border: none;
+  background: none;
+}
+
+.tzmd .cm-tr .cm-td {
+  padding: 9px 16px;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+/* 列之间用一条极浅的细线分开：去掉外框后仍能看出列的边界。 */
+.tzmd .cm-tr .cm-td + .cm-td {
+  border-left: 1px solid var(--sep-soft);
+}
+
+/* 单元格获得焦点时给出清晰的编辑反馈。 */
+.tzmd .cm-tr .cm-td:focus {
+  outline: none;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--accent-line);
+  border-radius: 3px;
+}
+
+/* 空单元格保持最小可点击高度。 */
+.tzmd .cm-tr .cm-td:empty::after {
+  content: "\00a0";
+}
+
+/* 源码态（在源码视图里看到的样子）。 */
+.tzmd .cm-table-line {
+  font-family: var(--sans);
+  font-size: 0.94em;
+}
+.tzmd .cm-table-pipe {
+  color: var(--text-3);
+}
+.tzmd .cm-table-header {
+  font-weight: 650;
+  background: var(--surface-2);
+}
+.tzmd .cm-table-row {
+  border-bottom: 1px solid var(--sep-soft);
+}
+.tzmd .cm-table-sep {
+  color: var(--text-3);
+  font-family: var(--mono);
+  font-size: 0.8em;
+}
+
+/* ---------- 链接与图片 ---------- */
+.tzmd .cm-link-text {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-line);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.tzmd .cm-url-text {
+  color: var(--text-3);
+  font-size: 0.85em;
+  font-family: var(--mono);
+}
+/* 图片 widget 处在可编辑行内，必须是 inline-block：
+ * display:block 会在行内格式化上下文里单独成行，把行高撑成数倍，
+ * 导致 CodeMirror 的点击定位偏离。纵向间距用 padding 而非 margin。
+ */
+.tzmd .cm-image-widget {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+  padding: 0.35em 0;
+}
+.tzmd .cm-image-widget img {
+  max-width: 100%;
+  max-height: 520px;
+  border-radius: 6px;
+  display: block;
+}
+/* 失败态同样是 inline-block，避免在行内上下文里独立成行。 */
+.tzmd .cm-image-widget.is-broken {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.4em 0.6em;
+  border: 1px dashed var(--sep);
+  border-radius: 6px;
+  color: var(--text-3);
+  font-family: var(--mono);
+  font-size: 0.78em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 数学、脚注等扩展的弱样式 ---------- */
+.tzmd .cm-math-block {
+  font-family: var(--mono);
+  background: var(--surface-sunken);
+  border-radius: 6px;
+  padding: 0.4em 0.7em;
+}
+
+/* 聚焦行：恢复被隐藏的源码标记。 */
+.tzmd .cm-activeLine .cm-hide-syntax {
+  display: inline;
+  color: var(--text-3);
+  font-weight: 400;
+  font-size: 0.72em;
+  opacity: 0.72;
+}
+.tzmd .cm-activeLine .cm-md-mark {
+  color: var(--text-3);
+}
+/* 列表符号聚焦时也保留符号，但恢复为等宽浅色。 */
+.tzmd .cm-activeLine .cm-list-bullet,
+.tzmd .cm-activeLine .cm-list-number {
+  color: var(--text-3);
+}

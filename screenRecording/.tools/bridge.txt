@@ -1,0 +1,172 @@
+preload 暴露的 IPC 通道（146 个）：
+  account-window:close
+  account-window:minimize
+  account-window:open
+  account-window:reattach
+  account-window:state
+  account-window:toggle-maximize
+  ai:chat-abort
+  ai:chat-start
+  ai:config
+  ai:image
+  ai:image-read
+  ai:image-save
+  ai:usage
+  app:data
+  app:name
+  app:version
+  application:list
+  application:open
+  application:open-as-admin
+  application:show-item-in-folder
+  auth:login
+  auth:logout
+  auth:refresh-profile
+  auth:register
+  auth:send-email-code
+  auth:update-password
+  auth:update-profile
+  avatar:resolve
+  avatar:upload
+  client-logs:upload
+  clipboard:clear
+  clipboard:copy
+  clipboard:copy-image
+  clipboard:read-files
+  clipboard:read-image
+  clipboard:read-text
+  data:export
+  data:import
+  dev-plugin:add
+  dev-plugin:add-paths
+  dev-plugin:list
+  dev-plugin:open-directory
+  dev-plugin:open-in-main
+  dev-plugin:reload
+  dev-plugin:remove
+  developer-window:close
+  developer-window:minimize
+  developer-window:open
+  developer-window:state
+  developer-window:toggle-maximize
+  developer:application
+  developer:apply
+  donation:config
+  encoding:hash
+  feedback:detail
+  feedback:list
+  feedback:reply
+  feedback:submit
+  feedback:unread
+  feedback:upload-shot
+  file:exists
+  file:grant
+  file:rename
+  file:reveal
+  file:scan
+  float-ball:state
+  float-image:data
+  float-image:show
+  launcher-pin:delete
+  launcher-pin:list
+  launcher-pin:reorder
+  launcher-pin:toggle
+  log:clear
+  log:list
+  network:fetch-abort
+  network:fetch-start
+  notification:show
+  plugin-shortcut:register
+  plugin-shortcut:unregister
+  plugin-window:close
+  plugin-window:context
+  plugin-window:enter
+  plugin-window:minimize
+  plugin-window:open
+  plugin-window:state
+  plugin-window:toggle-maximize
+  plugin:delete
+  plugin:import
+  plugin:install-remote
+  plugin:save-config
+  plugin:show-open-dialog
+  plugin:show-save-dialog
+  plugin:toggle
+  recent-launcher:add
+  recent-launcher:delete
+  recent-launcher:list
+  screen-pick:sample
+  screen:all-displays
+  screen:cursor-point
+  screen:dip-to-screen-point
+  screen:dip-to-screen-rect
+  screen:display-matching
+  screen:display-nearest-point
+  screen:pick-color
+  screen:primary-display
+  screen:screen-to-dip-point
+  screen:screen-to-dip-rect
+  search-history:add
+  search-history:clear
+  search-history:delete
+  search-history:list
+  settings:auto-launch-status
+  settings:cancel-update
+  settings:check-update
+  settings:default-titlebar-style
+  settings:download-update
+  settings:save
+  settings:update-state
+  shortcut:resume-recording
+  shortcut:suspend-recording
+  store:categories
+  store:get-plugin
+  store:list-plugins
+  store:report-download
+  sync:login
+  sync:pull
+  sync:test
+  system:beep
+  system:open-external
+  theme:system
+  web:open-external
+  webdav:backup
+  webdav:list-backups
+  webdav:restore
+  webdav:test
+  window:clipboard-inspect-enabled
+  window:close
+  window:hold-blur-visible
+  window:hold-update-visible
+  window:hold-visible
+  window:is-active
+  window:minimize
+  window:release-visible
+  window:resize-height
+  window:set-opacity
+  window:show
+
+=== 与「采集 / 屏幕」相关的通道 ===
+  ★ screen-pick:sample
+  ★ screen:all-displays
+  ★ screen:cursor-point
+  ★ screen:dip-to-screen-point
+  ★ screen:dip-to-screen-rect
+  ★ screen:display-matching
+  ★ screen:display-nearest-point
+  ★ screen:pick-color
+  ★ screen:primary-display
+  ★ screen:screen-to-dip-point
+  ★ screen:screen-to-dip-rect
+  ★ shortcut:resume-recording
+  ★ shortcut:suspend-recording
+
+=== 是否暴露 getSources / 采集流 ===
+  getSources: 未出现
+  desktopCapturer: 出现
+  getDisplayMedia: 未出现
+  captureStream: 未出现
+  setDisplayMediaRequestHandler: 未出现
+
+=== 渲染层插件 api 里 screen 相关方法 ===
+screenColorPick: async () => { const result = await window.toolzen.pickScreenColor(); return result?.sRGBHex ? { hex: result.sRGBHex } : null; }, getPrimaryDisplay: async () => window.toolzen.getPrimaryDisplay(), getAllDisplays: async () => window.toolzen.getAllDisplays(), getCursorScreenPoint: async () => window.toolzen.getCursorScreenPoint(), getDisplayNearestPoint: async (point

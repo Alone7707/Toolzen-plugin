@@ -1,0 +1,278 @@
+﻿  }
+}
+
+// ---------------------------------------------------------------------------
+// 鏌ユ壘鏇挎崲
+// ---------------------------------------------------------------------------
+
+/** 鎸夎鍒欏垪琛ㄤ緷娆″鏂囦欢鍚嶅仛鏌ユ壘鏇挎崲銆?*/
+export function applyFindReplace(name, options = {}) {
+  const includeExtension = Boolean(options.includeExtension)
+  const parts = splitName(name)
+  let target = includeExtension ? String(name) : parts.stem
+  for (const rule of options.rules || []) {
+    if (rule.enabled === false) continue
+    const find = String(rule.find ?? '')
+    if (!find) continue
+    const replacement = String(rule.replace ?? '')
+    try {
+      if (rule.regex) {
+        target = target.replace(new RegExp(find, rule.caseSensitive ? 'g' : 'gi'), replacement)
+      } else if (rule.caseSensitive) {
+        target = target.split(find).join(replacement)
+      } else {
+        target = target.replace(new RegExp(escapeRegExp(find), 'gi'), () => replacement)
+      }
+    } catch {
+      // 闈炴硶姝ｅ垯璺宠繃锛岀晫闈㈠崟鐙彁绀恒€?    }
+  }
+  const result = includeExtension ? target : target + parts.extension
+  return { name: result, changed: result !== name }
+}
+
+// ---------------------------------------------------------------------------
+// 鏅鸿兘閲嶅懡鍚?// ---------------------------------------------------------------------------
+
+const AD_WORDS = /(瀹樼綉|瀹樻柟|姝ｇ増|鍏嶈垂|涓嬭浇|璧勬簮|棣栧彂|楂樻竻|鏃犳按鍗皘瀹屾暣鐗坾淇鐗坾閲嶅埗鐗坾鍏ㄩ泦|鎵撳寘|鏇村|鍏紬鍙穦寰俊|瀹㈡湇|绔欓暱|鏀惰棌|鎺ㄨ崘|绮鹃€墊渚垫潈|鑱旂郴|www\.|https?:|\.com|\.cn|\.net|\.org)/i
+// 鎺ㄥ箍鐗瑰緛璇嶃€?const BRACKET_SECTION = /[銆怽[(锛圿[^銆慭])锛塢{0,40}[銆慭])锛塢/g
+// 鎴愬鎷彿娈佃惤銆?const URL_SECTION = /https?:\/\/[^\s/]+(?:\/\S*)?|www\.[^\s锛?銆傦級)]*/gi
+// 缃戝潃銆?const CONTACT_SECTION = /[锛?銆怽[]?\s*(?:QQ|qq|Q缇寰俊|weixin|wx|vx|VX)\s*[:锛歖?\s*\d{5,}\s*[)锛夈€慭]]?|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|[锛?銆怽[]?\s*1[3-9]\d{9}\s*[)锛夈€慭]]?/g
+// 鑱旂郴鏂瑰紡銆?const EMOJI_SECTION = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{2700}-\u{27BF}]/gu
+// 琛ㄦ儏涓庤楗扮鍙枫€?const TIMESTAMP_SECTION = /\b1[0-9]{9}(?:[0-9]{3})?\b/g
+// 10 浣嶆垨 13 浣嶆椂闂存埑銆?const LEADING_INDEX = /^\s*(?:绗琝s*[0-9]+\s*[闆嗘湡璇剧珷鑺傝瘽鍗烽儴绡囧]|\d{1,3}\s*[-_.銆?锛嶿\s*|\(\s*\d{1,3}\s*\)\s*|\[\s*\d{1,3}\s*\]\s*|\d{1,3}\s+)/
+
+const FULL_TO_HALF_MAP = (() => {
+  const map = new Map()
+  for (let code = 0xff01; code <= 0xff5e; code += 1) {
+    map.set(String.fromCharCode(code), String.fromCharCode(code - 0xfee0))
+  }
+  map.set('\u3000', ' ')
+  return map
+})()
+// 鍏ㄨ瀛楃鏄犲皠銆?
+const PUNCT_MAP = new Map(Object.entries({
+  '锛?: ',', '銆?: '.', '锛?: '!', '锛?: '?', '锛?: ':', '锛?: ';', '銆?: ',',
+  '锛?: '(', '锛?: ')', '銆?: '<', '銆?: '>', '鈥?: '"', '鈥?: '"', '鈥?: "'", '鈥?: "'",
+  '鈥?: '-', '锛?: '-', '锝?: '~', '路': '.', '鈥?: '...', '銆€': ' '
+}))
+// 涓枃鏍囩偣鏄犲皠銆?
+const TRADITIONAL_PAIRS = [
+  '妾旀。', '鍦栧浘', '闆荤數', '瑕栬', '闋婚', '妯備箰', '瀛稿', '缈掍範', '瑾茶', '妤笟', '璩囪祫', '瑷婅', '缍茬綉', '绲＄粶',
+  '楂斾綋', '绲辩粺', '鐠扮幆', '绡€鑺?, '鍊嬩釜', '鍊戜滑', '閫欒繖', '鐐轰负', '鑸囦笌', '寰炰粠', '鏈冧細', '鐒℃棤', '闁嬪紑', '闂滃叧',
+  '闁€闂?, '闁撻棿', '鏅傛椂', '灏嶅', '閷敊', '閬庤繃', '閫茶繘', '閬犺繙', '閭婅竟', '閬旇揪', '閫卞懆', '閬╅€?, '閬搁€?, '鎿囨嫨',
+  '瑷樿', '閷勫綍', '瑷', '瑷堣', '瑷撹', '绶寸粌', '璎涜', '瑭辫瘽', '瑾炶', '璁€璇?, '鏇镐功', '瀵啓', '鍫辨姤', '灏庡',
+  '妯欐爣', '婧栧噯', '椤岄', '椤炵被', '绋', '绱氱骇', '绲勭粍', '绻旂粐', '搴簱', '寤犲巶', '鍗€鍖?, '绺ｅ幙', '閯変埂', '閹晣',
+  '鐕熻惀', '鐢骇', '璨¤储', '璨ㄨ揣', '璩川', '璨昏垂', '璨蜂拱', '璩ｅ崠', '鍍逛环', '璩艰喘', '閵€閾?, '閷㈤挶', '閻甸搧', '閵呴摐',
+  '閶奸挗', '杌婅溅', '杓涜締', '杓疆', '姗熸満', '妲嬫瀯', '妯规爲', '姗嬫ˉ', '妯撴ゼ', '灞ゅ眰', '鐗嗗', '鍦掑洯', '鍫村満', '寤ｅ箍',
+  '寤冲巺', '寤氬帹', '鐕堢伅', '鐔辩儹', '鐕掔儳', '鐓欑儫', '婵曟箍', '婧俯', '婊呯伃', '钘ヨ嵂', '閱尰', '璀锋姢', '妾㈡', '椹楅獙',
+  '鏁告暟', '鎿氭嵁', '钘濊壓', '琛撴湳', '鍕曞姩', '鎱嬫€?, '鍕㈠娍', '鍝″憳', '鍠崟', '闆欏弻', '鍓濆墺', '鍔冨垝', '鍓涘垰', '鍓靛垱',
+  '鍒垹', '鍒ュ埆', '鍕欏姟', '鍕炲姵', '鍖眹', '鍙冨弬', '鍤翠弗', '鍦嬪浗', '鍦樺洟', '鍦撳渾', '鍦嶅洿', '澹撳帇', '澧婂灚', '澹炲潖',
+  '鍌欏', '瑜囧', '寰╁', '姝插瞾', '姝峰巻', '娈樻畫', '娈烘潃', '娈煎３', '姘ｆ皵', '姹哄喅', '娌掓病', '娌栧啿', '娓涘噺', '婀婂噾',
+  '婊挎弧', '婵熸祹', '鐎忔祻', '婢ゆ辰', '婵冩祿', '婵ゆ稕', '鐎夋郴', '鐏戞磼', '鐑忎箤', '鐘х壓', '鐙€鐘?, '鐛ㄧ嫭', '鐛茶幏', '鐛荤尞',
+  '鐟帥', '鐝剧幇', '鐣㈡瘯', '鐣板紓', '鐣跺綋', '鐤囩暣', '鐤婂彔', '鐧煎彂', '鐩ｇ洃', '钃嬬洊', '鐩ょ洏', '鐪句紬', '鐭煫', '纰虹‘',
+  '纰肩爜', '绀欑', '绂ぜ', '绂辩シ', '绋辩О', '绌嶇Н', '绌╃ǔ', '绐┓', '绔婄獌', '绛嗙瑪', '绡勮寖', '绡夌瓚', '绨＄畝', '绫冪',
+  '绯х伯', '绯剧籂', '绱€绾?, '绱勭害', '绱呯孩', '绱嬬汗', '绱嶇撼', '绱旂函', '绱欑焊', '绱扮粏', '绲傜粓', '绲愮粨', '绲曠粷', '绲︾粰',
+  '绲蹭笣', '缍撶粡', '缍犵豢', '缍淮', '缍辩翰', '绶氱嚎', '绶ㄧ紪', '绶╃紦', '绺缉', '绺芥€?, '绺剧哗', '绻肩户', '绾岀画', '绾栫氦',
+  '缇呯綏', '鑱栧湥', '鑱為椈', '鑱仈', '鑱插０', '鑱疯亴', '鑱藉惉', '鑲呰們', '鍗斿崗', '鑴呰儊', '鑴堣剦', '鑵﹁剳', '鑵宠剼', '鑴劚',
+  '鑷夎劯', '鑷ㄤ复', '鑸変妇', '鑸婃棫', '鑿崕', '钀竾', '钁夊彾', '铇囪嫃', '铇叞', '铏曞', '铏熷彿', '锜茶櫕', '瑁滆ˉ', '瑁濊',
+  '瑜茶￥', '瑕嬭', '瑕忚', '瑕翰', '瑕鸿', '瑙€瑙?, '瑷傝', '瑷庤', '瑷', '瑷辫', '瑷磋瘔', '瑷鸿瘖', '瑭曡瘎', '瑭炶瘝',
+  '瑭﹁瘯', '瑭╄瘲', '瑭宠', '瑾嶈', '瑾屽織', '瑾犺瘹', '瑾よ', '瑾', '瑾拌皝', '瑾胯皟', '璜囪皥', '璜嬭', '璜栬', '璜挩',
+  '璎濊阿', '璁撹', '璨濊礉', '璨犺礋', '璨㈣础', '璨ц传', '璨矗', '璨磋吹', '璩よ幢', '璩处', '璩祵', '璩借禌', '璐堣禒', '瓒曡刀',
+  '瓒欒档', '璺¤抗', '韪愯返', '杌嶅啗', '杌熻蒋', '杓冭緝', '杓夎浇', '杓曡交', '杓濊緣', '杓╄緢', '杓歌緭', '杞夎浆', '杈﹀姙', '杈插啘',
+  '閬嬭繍', '閬曡繚', '閬洪仐', '閮甸偖', '閲嬮噴', '閲濋拡', '閲橀拤', '閳旈挒', '閳撮搩', '閵烽攢', '閹栭攣', '閸嬮攨', '閻橀挓', '閸甸敭',
+  '閺堥摼', '閺￠暅', '閼伴挜', '閼介捇', '闀烽暱', '闁夐棴', '闄ｉ樀', '闅婇槦', '闅庨樁', '闅涢檯', '闅ㄩ殢', '闅遍殣', '闆栬櫧', '闆滄潅',
+  '闆為浮', '闆㈢', '闆ｉ毦', '闆蹭簯', '闈滈潤', '闋侀〉', '闋傞《', '闋呴」', '闋嗛『', '闋堥』', '闋愰', '闋橀', '闋ご', '椤嗛',
+  '椤樻効', '椤ч【', '椤樉', '椋涢', '椋キ', '椋查ギ', '椁ㄩ', '棣┈', '楂彂', '楝ユ枟', '榄氶奔', '楫矞', '槌ラ笩', '槌冲嚖',
+  '榉归拱', '楹ラ害', '榛冮粍', '榛炵偣', '榛ㄥ厷', '榻婇綈', '榻掗娇', '榫嶉緳', '榫滈緹'
+]
+// 绻佷綋鍒扮畝浣撶殑甯哥敤瀛楀锛堟瘡椤逛袱涓瓧绗︼級銆?
+const TRADITIONAL_MAP = new Map(TRADITIONAL_PAIRS.map((pair) => [pair[0], pair[1]]))
+// 绻佷綋鍒扮畝浣撶殑鏌ヨ〃銆?
+const CJK_DIGITS = { 闆? 0, 銆? 0, 涓€: 1, 澹? 1, 浜? 2, 璨? 2, 璐? 2, 涓? 2, 鍏? 2, 涓? 3, 鍙? 3, 鍥? 4, 鑲? 4, 浜? 5, 浼? 5, 鍏? 6, 闄? 6, 涓? 7, 鏌? 7, 鍏? 8, 鎹? 8, 涔? 9, 鐜? 9 }
+// 涓枃鏁板瓧瀛楃銆?const CJK_UNITS = { 鍗? 10, 鎷? 10, 鐧? 100, 浣? 100, 鍗? 1000, 浠? 1000, 涓? 10000, 钀? 10000 }
+// 涓枃鏁板瓧鍗曚綅銆?const CJK_RUN = /[闆躲€囦竴浜屼笁鍥涗簲鍏竷鍏節鍗佺櫨鍗冧竾涓ゅ９璐拌渤鍙佽倖浼嶉檰鏌掓崒鐜栨嬀浣颁粺钀琞+/g
+// 杩炵画涓枃鏁板瓧娈佃惤銆?
+/** 鎶婁竴娈典腑鏂囨暟瀛楄浆鎴愭暣鏁帮紝鏃犳硶瑙ｆ瀽鏃惰繑鍥?null銆?*/
+function cjkRunToNumber(run) {
+  let total = 0
+  let pending = 0
+  let seen = false
+  for (const char of run) {
+    if (char in CJK_DIGITS) {
+      pending = CJK_DIGITS[char]
+      seen = true
+      continue
+    }
+    const unit = CJK_UNITS[char]
+    if (!unit) return null
+    if (unit === 10000) {
+      total = (total + (pending || 1)) * unit
+      pending = 0
+    } else {
+      total += (pending || 1) * unit
+      pending = 0
+    }
+    seen = true
+  }
+  if (!seen) return null
+  return total + pending
+}
+
+/** 鏅鸿兘閲嶅懡鍚嶅彲寮€鍏崇殑鍔ㄤ綔瀹氫箟锛岄『搴忓嵆鎵ц椤哄簭銆?*/
+export const SMART_OPS = [
+  { id: 'removeUrl', label: '鍘婚櫎缃戝潃', group: '娓呯悊', hint: '鍒犳帀 http(s) 涓?www 寮€澶寸殑缃戝潃鐗囨' },
+  { id: 'removeContact', label: '鍘婚櫎鑱旂郴鏂瑰紡', group: '娓呯悊', hint: '鍒犳帀 QQ銆佸井淇°€侀偖绠便€佹墜鏈哄彿' },
+  { id: 'removeAdBracket', label: '鍘婚櫎骞垮憡鎷彿', group: '娓呯悊', hint: '鍙垹闄ゅ惈鎺ㄥ箍璇嶇殑鎷彿娈佃惤' },
+  { id: 'removeBracket', label: '鍘婚櫎鍏ㄩ儴鎷彿', group: '娓呯悊', hint: '鍒犻櫎 锛堬級銆愩€慬] 鍙婂叾涓殑鍐呭' },
+  { id: 'removeEmoji', label: '鍘婚櫎琛ㄦ儏绗﹀彿', group: '娓呯悊', hint: '鍒犻櫎 emoji 涓庤楗版€х鍙? },
+  { id: 'removeTimestamp', label: '鍘婚櫎鏃堕棿鎴?, group: '娓呯悊', hint: '鍒犻櫎 10 浣嶆垨 13 浣嶆暟瀛楁椂闂存埑' },
+  { id: 'fullToHalf', label: '鍏ㄨ杞崐瑙?, group: '绌烘牸涓庢爣鐐?, hint: '锛★饥锛ｏ紤锛掞紦 鈫?ABC123' },
+  { id: 'trim', label: '鍘婚灏剧┖鏍?, group: '绌烘牸涓庢爣鐐?, hint: '鍘绘帀鍚嶇О涓ょ鐨勭┖鐧? },
+  { id: 'collapseSpace', label: '鍚堝苟杩炵画绌烘牸', group: '绌烘牸涓庢爣鐐?, hint: '澶氫釜绌烘牸鍚堝苟涓轰竴涓? },
+  { id: 'chinesePunct', label: '涓枃鏍囩偣杞嫳鏂?, group: '绌烘牸涓庢爣鐐?, hint: '锛屻€傦紒锛燂細锛堬級鈫?,.!?:()' },
+  { id: 'caseMode', label: '缁熶竴澶у皬鍐?, group: '澶у皬鍐?, hint: '灏忓啓 / 澶у啓 / 璇嶉澶у啓' },
+  { id: 'removeLeadingIndex', label: '鍘绘帀寮€澶村簭鍙?, group: '鏁板瓧涓庢棩鏈?, hint: '鍘绘帀銆岀03闆嗐€嶃€?1_銆嶈繖绫诲墠缂€' },
+  { id: 'chineseNumber', label: '涓枃鏁板瓧杞樋鎷変集', group: '鏁板瓧涓庢棩鏈?, hint: '绗笁闆?鈫?绗?闆? },
+  { id: 'normalizeDate', label: '鏃ユ湡瑙勮寖鍖?, group: '鏁板瓧涓庢棩鏈?, hint: '20240118 鈫?2024-01-18' },
+  { id: 'collapseRepeat', label: '鍘绘帀閲嶅鐗囨', group: '褰掔撼', hint: '鏍囬鏍囬 鈫?鏍囬' },
+  { id: 'toSimplified', label: '绻佷綋杞畝浣?, group: '褰掔撼', hint: '鎸夊父鐢ㄥ瓧琛ㄨ浆鎹? },
+  { id: 'removeSymbols', label: '鍘婚櫎鐗规畩绗﹀彿', group: '褰掔撼', hint: '鍙繚鐣欐枃瀛椼€佹暟瀛椾笌甯哥敤鍒嗛殧绗? },
+  { id: 'truncate', label: '鎴柇杩囬暱鍚嶇О', group: '褰掔撼', hint: '瓒呭嚭闀垮害涓婇檺鏃舵埅鏂? }
+]
+
+/** 鏅鸿兘閲嶅懡鍚嶉璁俱€?*/
+export const SMART_PRESETS = [
+  {
+    id: 'download',
+    label: '涓嬭浇鏂囦欢娓呯悊',
+    on: { removeUrl: true, removeContact: true, removeAdBracket: true, removeTimestamp: true, collapseSpace: true, trim: true },
+    spaceTo: 'underscore',
+    caseMode: 'keep'
+  },
+  {
+    id: 'photo',
+    label: '鐓х墖鐩稿唽',
+    on: { normalizeDate: true, fullToHalf: true, trim: true, collapseSpace: true, removeSymbols: true },
+    spaceTo: 'hyphen',
+    caseMode: 'lower'
+  },
+  {
+    id: 'video',
+    label: '褰辫璧勬簮',
+    on: { removeBracket: true, removeUrl: true, removeAdBracket: true, normalizeDate: true, trim: true },
+    spaceTo: 'dot',
+    caseMode: 'keep'
+  },
+  {
+    id: 'document',
+    label: '鏂囨。璧勬枡',
+    on: { trim: true, collapseSpace: true, chinesePunct: true, removeLeadingIndex: true, toSimplified: true },
+    spaceTo: 'space',
+    caseMode: 'keep'
+  },
+  {
+    id: 'code',
+    label: '浠ｇ爜鏂囦欢',
+    on: { removeSymbols: true, trim: true, collapseSpace: true, truncate: true },
+    spaceTo: 'hyphen',
+    caseMode: 'lower',
+    truncateLength: 60
+  }
+]
+
+/** 绌烘牸鏇挎崲鏂瑰紡銆?*/
+export const SPACE_MODES = [
+  { value: 'space', label: '淇濈暀绌烘牸' },
+  { value: 'underscore', label: '涓嬪垝绾?_' },
+  { value: 'hyphen', label: '杩炲瓧绗?-' },
+  { value: 'dot', label: '鍦嗙偣 .' },
+  { value: 'none', label: '鐩存帴鍒犻櫎' }
+]
+
+/** 澶у皬鍐欐柟寮忋€?*/
+export const CASE_MODES = [
+  { value: 'keep', label: '淇濇寔涓嶅彉' },
+  { value: 'lower', label: '鍏ㄩ儴灏忓啓' },
+  { value: 'upper', label: '鍏ㄩ儴澶у啓' },
+  { value: 'title', label: '姣忎釜璇嶉瀛楁瘝澶у啓' },
+  { value: 'sentence', label: '鍙ラ瀛楁瘝澶у啓' }
+]
+
+/** 鎸夊紑鍏冲涓诲悕鍋氭櫤鑳芥竻鐞嗐€?*/
+export function applySmart(name, options = {}) {
+  const parts = splitName(name)
+  const on = options.on || {}
+  let text = parts.stem
+  if (on.removeUrl) text = text.replace(URL_SECTION, '')
+  if (on.removeContact) text = text.replace(CONTACT_SECTION, '')
+  if (on.removeAdBracket) text = text.replace(BRACKET_SECTION, (section) => (AD_WORDS.test(section) ? '' : section))
+  if (on.removeBracket) text = text.replace(BRACKET_SECTION, '')
+  if (on.removeEmoji) text = text.replace(EMOJI_SECTION, '')
+  if (on.removeTimestamp) text = text.replace(TIMESTAMP_SECTION, '')
+  if (on.fullToHalf) text = text.replace(/[^\u0000-\u007f]/g, (char) => FULL_TO_HALF_MAP.get(char) ?? char)
+  if (on.trim) text = text.trim()
+  if (on.collapseSpace) text = text.replace(/\s+/g, ' ')
+  if (on.chinesePunct) text = text.replace(/[锛屻€傦紒锛燂細锛涖€侊紙锛夈€娿€嬧€溾€濃€樷€欌€旓紞锝灺封€︺€€]/g, (char) => PUNCT_MAP.get(char) ?? char)
+  if (on.removeLeadingIndex) text = text.replace(LEADING_INDEX, '')
+  if (on.chineseNumber) {
+    text = text.replace(CJK_RUN, (run, offset) => {
+      const before = text.slice(Math.max(0, offset - 2), offset)
+      const after = text.slice(offset + run.length, offset + run.length + 2)
+      const marker = '绗叡鍗烽泦鏈熺珷鑺傞儴绡囧璇捐瘽鍙风粍椤?
+      const adjacent = [...before].some((char) => marker.includes(char)) || [...after].some((char) => marker.includes(char))
+      const multi = run.length > 1 && /[鍗佺櫨鍗冧竾鎷句桨浠熻惉]/.test(run)
+      if (!adjacent && !multi) return run
+      const value = cjkRunToNumber(run)
+      return value && value > 0 ? String(value) : run
+    })
+  }
+  if (on.normalizeDate) {
+    // 鍒嗘敮椤哄簭鎸夋渶闀夸紭鍏堬紝閬垮厤 20240118 琚В鏋愭垚 2024-01-01 + 娈嬬暀 8銆?    text = text.replace(
+      /((?:19|20)\d{2})[骞?\-_/]?(1[0-2]|0?[1-9])[鏈?\-_/]?(3[01]|[12]\d|0?[1-9])鏃?/g,
+      (match, year, month, day) => `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+    )
+  }
+  if (on.collapseRepeat) {
+    const halves = text.match(/^([\s\S]{2,40})\1$/)
+    if (halves) text = halves[1]
+    text = text.replace(/([\u4e00-\u9fa5]{2,6})\1/g, '$1')
+    text = text.replace(/\b([A-Za-z0-9]{3,})\s+\1\b/g, '$1')
+  }
+  if (on.toSimplified) text = text.replace(/[\u4e00-\u9fa5]/g, (char) => TRADITIONAL_MAP.get(char) ?? char)
+  if (on.removeSymbols) text = text.replace(/[^\p{L}\p{N}\s\-_.()[\]锛堬級銆愩€慮/gu, '')
+  const caseMode = options.caseMode || 'keep'
+  if (caseMode === 'lower') text = text.toLowerCase()
+  else if (caseMode === 'upper') text = text.toUpperCase()
+  else if (caseMode === 'title') text = text.replace(/(^|\s)(\S)/g, (match, space, char) => space + char.toUpperCase())
+  else if (caseMode === 'sentence') text = text.replace(/^(\s*)(\S)/, (match, space, char) => space + char.toUpperCase())
+  const spaceTo = options.spaceTo || 'space'
+  if (spaceTo !== 'space') {
+    const replacement = spaceTo === 'underscore' ? '_' : spaceTo === 'hyphen' ? '-' : spaceTo === 'dot' ? '.' : ''
+    text = text.replace(/\s+/g, replacement)
+  }
+  if (on.truncate) {
+    const limit = Math.max(1, Number(options.truncateLength) || 60)
+    if (text.length > limit) text = text.slice(0, limit)
+  }
+  text = text
+    .replace(/([_\-.]){2,}/g, '$1')
+    .replace(/^[\s_\-.]+|[\s_\-.]+$/g, '')
+  return { name: text + parts.extension, changed: text + parts.extension !== name }
+}
+
+// ---------------------------------------------------------------------------
+// 鎻掑叆鍐呭
+// ---------------------------------------------------------------------------
+
+/** 銆屾枃浠朵俊鎭€嶅彲鎻掑叆鐨勫瓧娈点€?*/
+export const INFO_FIELDS = [
+  { value: 'name', label: '鍘熸枃浠跺悕' },
+  { value: 'extension', label: '鎵╁睍鍚? },
+  { value: 'index', label: '搴忓彿' },
+  { value: 'size', label: '鏂囦欢澶у皬' },
+  { value: 'modified', label: '淇敼鏃堕棿' },
+  { value: 'created', label: '鍒涘缓鏃堕棿' },
+  { value: 'folder', label: '鎵€鍦ㄦ枃浠跺す' },
+  { value: 'parent', label: '涓婄骇鏂囦欢澶? },
+  { value: 'path', label: '瀹屾暣璺緞' },
+  { value: 'length', label: '鍚嶇О闀垮害' }

@@ -1,0 +1,24 @@
+# Dependencies and package manager caches
+node_modules/
+.pnpm-store/
+.npm/
+
+# Build output and generated plugin packages
+dist/
+dist.zip
+dist-*.zip
+
+# Local environment and logs
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.log
+.DS_Store
+
+# Local design references, screenshots and test recordings
+.refs/
+**/.tools/shots*/
+**/tools/shots*/
+**/.tools/recordings/
+**/.tools/*.png

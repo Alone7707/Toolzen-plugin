@@ -1,0 +1,78 @@
+getSources 出现 2 次
+
+
+========== #1 @964115 ==========
+reateScreenPickOverlay(display);
+  }));
+}
+async function ensureScreenPickOverlayPool() {
+  if (!screenPickOverlayWarmup) screenPickOverlayWarmup = buildScreenPickOverlayPool();
+  const warmup = screenPickOverlayWarmup;
+  try {
+    return await warmup;
+  } finally {
+    if (screenPickOverlayWarmup === warmup) screenPickOverlayWarmup = null;
+  }
+}
+function warmScreenPickOverlays() {
+  void ensureScreenPickOverlayPool().catch((error) => {
+    console.warn("[ToolZen] Failed to warm screen picker overlays:", error);
+  });
+}
+async function ensureScreenPickCaptureWarm() {
+  if (screenPickCapturePrimed) return;
+  if (!screenPickCaptureWarmup) {
+    screenPickCaptureWarmup = electron.desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: 1, height: 1 } }).then(() => {
+      screenPickCapturePrimed = true;
+    });
+  }
+  const warmup = screenPickCaptureWarmup;
+  try {
+    await warmup;
+  } finally {
+    if (screenPickCaptureWarmup === warmup) screenPickCaptureWarmup = null;
+  }
+}
+function warmScreenPickCapture() {
+  void ensureScreenPickCaptureWarm().catch((error) => {
+    console.warn("[ToolZen] Failed to warm screen capture backend:", error);
+  });
+}
+function scheduleStartupWarmups() {
+  if (process.platform !== "darwin") {
+    warmScreenPickOverlays();
+    warmScreenPickCapture();
+    return;
+  }
+  if (startupWarmupTimer) clearTimeout(startupWarmupTimer);
+  startupWarm
+
+========== #2 @965509 ==========
+upWarmupTimer = setTimeout(() => {
+    startupWarmupTimer = null;
+    warmScreenPickOverlays();
+  }, macStartupWarmupDelayMs);
+}
+function stopStartupWarmups() {
+  if (!startupWarmupTimer) return;
+  clearTimeout(startupWarmupTimer);
+  startupWarmupTimer = null;
+}
+async function captureScreenPickSources(displays, hideSettled) {
+  await Promise.all([hideSettled, ensureScreenPickCaptureWarm().catch(() => void 0)]);
+  const captureWidth = Math.max(...displays.map((display) => Math.round(display.size.width * display.scaleFactor)));
+  const captureHeight = Math.max(...displays.map((display) => Math.round(display.size.height * display.scaleFactor)));
+  const sources = await electron.desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: captureWidth, height: captureHeight } });
+  screenPickCapturePrimed = true;
+  return sources;
+}
+function sampleScreenPick(contentsId, payload) {
+  const target = screenPickSources.get(contentsId);
+  if (!target) return null;
+  const imageSize = target.source.thumbnail.getSize();
+  if (imageSize.width <= 0 || imageSize.height <= 0) return null;
+  const clientX = Number(payload?.x);
+  const clientY = Number(payload?.y);
+  if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
+  const centerX = Math.min(imageSize.width - 1, Math.max(0, Math.round(clientX * imageSize.width / target.viewportWidth)));
+  const centerY = Math.

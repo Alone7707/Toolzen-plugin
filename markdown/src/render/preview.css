@@ -1,0 +1,330 @@
+/* 预览区与分栏渲染样式：与编辑区排版对齐，让两种视图视觉一致。 */
+
+.tzmd .doc-body {
+  font-family: var(--serif);
+  font-size: var(--doc-font-size, 16.5px);
+  line-height: 1.75;
+  color: var(--text);
+  letter-spacing: 0.006em;
+}
+
+.tzmd .markdown-body > :first-child {
+  margin-top: 0;
+}
+
+.tzmd .markdown-body h1,
+.tzmd .markdown-body h2,
+.tzmd .markdown-body h3,
+.tzmd .markdown-body h4,
+.tzmd .markdown-body h5,
+.tzmd .markdown-body h6 {
+  margin: 1.3em 0 0.55em;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.008em;
+}
+
+.tzmd .markdown-body h1 {
+  font-size: 2em;
+  border-bottom: 1px solid var(--sep-soft);
+  padding-bottom: 0.22em;
+}
+
+.tzmd .markdown-body h2 {
+  font-size: 1.55em;
+}
+
+.tzmd .markdown-body h3 {
+  font-size: 1.28em;
+  font-weight: 650;
+}
+
+.tzmd .markdown-body h4 {
+  font-size: 1.1em;
+  font-weight: 650;
+}
+
+.tzmd .markdown-body h5,
+.tzmd .markdown-body h6 {
+  font-size: 1em;
+  font-weight: 650;
+  color: var(--text-2);
+}
+
+.tzmd .markdown-body p {
+  margin: 1em 0;
+}
+
+.tzmd .markdown-body a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--accent-line);
+}
+
+.tzmd .markdown-body a:hover {
+  text-decoration-color: var(--accent);
+}
+
+.tzmd .markdown-body strong {
+  font-weight: 700;
+}
+
+.tzmd .markdown-body mark {
+  background: color-mix(in srgb, var(--warning) 28%, transparent);
+  color: inherit;
+  padding: 0.05em 0.16em;
+  border-radius: 3px;
+}
+
+.tzmd .markdown-body blockquote {
+  margin: 1.2em 0;
+  padding: 0.1em 0 0.1em 1em;
+  border-left: 3px solid var(--sep);
+  color: var(--text-2);
+}
+
+.tzmd .markdown-body blockquote > :first-child {
+  margin-top: 0;
+}
+
+.tzmd .markdown-body blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.tzmd .markdown-body ul,
+.tzmd .markdown-body ol {
+  margin: 0.9em 0;
+  padding-left: 1.6em;
+}
+
+.tzmd .markdown-body li {
+  margin: 0.3em 0;
+}
+
+.tzmd .markdown-body li::marker {
+  color: var(--accent);
+}
+
+.tzmd .markdown-body ol > li::marker {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.tzmd .markdown-body li > input[type='checkbox'] {
+  margin-right: 0.45em;
+  accent-color: var(--accent);
+}
+
+/* 任务列表：去掉项目符号，用复选框代替。 */
+.tzmd .markdown-body ul:has(> li.task-list-item),
+.tzmd .markdown-body ol:has(> li.task-list-item) {
+  padding-left: 0.4em;
+  list-style: none;
+}
+
+.tzmd .markdown-body li.task-list-item {
+  list-style: none;
+}
+
+.tzmd .markdown-body li.task-list-item.is-checked {
+  color: var(--text-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--text-3);
+}
+
+.tzmd .markdown-body .task-checkbox {
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.5em;
+  vertical-align: -0.06em;
+  accent-color: var(--accent);
+}
+
+.tzmd .markdown-body code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  background: var(--surface-sunken);
+  border-radius: 4px;
+  padding: 0.12em 0.3em;
+}
+
+.tzmd .markdown-body pre {
+  margin: 1.1em 0;
+  padding: 14px 16px;
+  background: var(--surface-sunken);
+  border-radius: 8px;
+  overflow-x: auto;
+  line-height: 1.6;
+}
+
+.tzmd .markdown-body pre code {
+  background: none;
+  padding: 0;
+  font-size: 0.88em;
+  border-radius: 0;
+}
+
+/* highlight.js 配色：浅色下用克制的暖色，深色下提高对比。 */
+.tzmd .hljs-comment,
+.tzmd .hljs-quote {
+  color: var(--text-3);
+  font-style: italic;
+}
+
+.tzmd .hljs-keyword,
+.tzmd .hljs-selector-tag,
+.tzmd .hljs-literal {
+  color: #a626a4;
+}
+
+.tzmd .hljs-string,
+.tzmd .hljs-regexp,
+.tzmd .hljs-addition {
+  color: #50a14f;
+}
+
+.tzmd .hljs-number,
+.tzmd .hljs-attr,
+.tzmd .hljs-variable,
+.tzmd .hljs-template-variable {
+  color: #986801;
+}
+
+.tzmd .hljs-title,
+.tzmd .hljs-section,
+.tzmd .hljs-function .hljs-title {
+  color: #4078f2;
+}
+
+.tzmd .hljs-tag .hljs-name {
+  color: #e45649;
+}
+
+.tzmd .hljs-built_in,
+.tzmd .hljs-type {
+  color: #c18401;
+}
+
+.tzmd .hljs-symbol,
+.tzmd .hljs-bullet,
+.tzmd .hljs-link {
+  color: #4078f2;
+}
+
+.tzmd .hljs-emphasis {
+  font-style: italic;
+}
+
+.tzmd .hljs-strong {
+  font-weight: 700;
+}
+
+.tzmd.is-dark .hljs-comment,
+.tzmd.is-dark .hljs-quote {
+  color: #7c828e;
+}
+
+.tzmd.is-dark .hljs-keyword,
+.tzmd.is-dark .hljs-selector-tag,
+.tzmd.is-dark .hljs-literal {
+  color: #c678dd;
+}
+
+.tzmd.is-dark .hljs-string,
+.tzmd.is-dark .hljs-regexp,
+.tzmd.is-dark .hljs-addition {
+  color: #98c379;
+}
+
+.tzmd.is-dark .hljs-number,
+.tzmd.is-dark .hljs-attr,
+.tzmd.is-dark .hljs-variable,
+.tzmd.is-dark .hljs-template-variable {
+  color: #d19a66;
+}
+
+.tzmd.is-dark .hljs-title,
+.tzmd.is-dark .hljs-section,
+.tzmd.is-dark .hljs-function .hljs-title {
+  color: #61afef;
+}
+
+.tzmd.is-dark .hljs-tag .hljs-name {
+  color: #e06c75;
+}
+
+.tzmd.is-dark .hljs-built_in,
+.tzmd.is-dark .hljs-type {
+  color: #e5c07b;
+}
+
+.tzmd.is-dark .hljs-symbol,
+.tzmd.is-dark .hljs-bullet,
+.tzmd.is-dark .hljs-link {
+  color: #61afef;
+}
+
+.tzmd .markdown-body hr {
+  margin: 2em 0;
+  border: none;
+  border-top: 1px solid var(--sep);
+}
+
+.tzmd .markdown-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.tzmd .markdown-body .table-wrap {
+  overflow-x: auto;
+  margin: 1.2em 0;
+}
+
+.tzmd .markdown-body table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: var(--sans);
+  font-size: 0.94em;
+}
+
+.tzmd .markdown-body th,
+.tzmd .markdown-body td {
+  padding: 7px 12px;
+  border: 1px solid var(--sep);
+  text-align: left;
+}
+
+.tzmd .markdown-body th {
+  background: var(--surface-2);
+  font-weight: 650;
+}
+
+.tzmd .markdown-body tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+}
+
+.tzmd .markdown-body kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid var(--sep);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 0.82em;
+}
+
+.tzmd .markdown-body dl {
+  margin: 1em 0;
+}
+
+.tzmd .markdown-body dt {
+  font-weight: 650;
+}
+
+.tzmd .markdown-body dd {
+  margin: 0 0 0.6em 1.2em;
+  color: var(--text-2);
+}

@@ -1,0 +1,113 @@
+/* ToolZen Markdown：全局设计 token。浅/深色都由宿主主题驱动，不提供应用内独立主题开关。 */
+
+.tzmd {
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --surface-2: #fbfbfa;
+  --surface-sunken: #f0f0ee;
+  --text: #23272f;
+  --text-2: #5c6370;
+  --text-3: #666c78;
+  --sep: #e2e2df;
+  --sep-soft: #ececea;
+  --accent: #2f6feb;
+  --accent-soft: rgba(47, 111, 235, 0.09);
+  --accent-line: rgba(47, 111, 235, 0.18);
+  /* 文本选区：比 accent-soft 更明显，但只落在文字上。 */
+  --selection: rgba(47, 111, 235, 0.2);
+  --danger: #c0392b;
+  --danger-soft: rgba(192, 57, 43, 0.09);
+  --warning: #9a6700;
+  --warning-soft: rgba(154, 103, 0, 0.1);
+  --success: #1a7f45;
+  --success-soft: rgba(26, 127, 69, 0.1);
+  --hover: rgba(0, 0, 0, 0.045);
+  --pressed: rgba(0, 0, 0, 0.08);
+  --field: #ffffff;
+  --focus: rgba(47, 111, 235, 0.3);
+  --shadow-pop: 0 14px 38px rgba(20, 24, 32, 0.16), 0 2px 6px rgba(20, 24, 32, 0.06);
+  --radius: 10px;
+  --radius-sm: 7px;
+  --mono: "SFMono-Regular", "Cascadia Code", "JetBrains Mono", Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --serif: "Iowan Old Style", "Source Serif Pro", Georgia, "Songti SC", "Noto Serif SC", "SimSun", serif;
+  /* 正文排版：Typora 风格的内边距与行宽。 */
+  --doc-width: 780px;
+  --doc-pad-x: 56px;
+  --doc-pad-y: 40px;
+  color-scheme: light;
+}
+
+.tzmd.is-dark {
+  --bg: #1b1c1e;
+  --surface: #232427;
+  --surface-2: #26272b;
+  --surface-sunken: #1e1f22;
+  --text: #e6e7ea;
+  --text-2: #a8adb7;
+  --text-3: #9298a5;
+  --sep: #35373c;
+  --sep-soft: #2c2e32;
+  --accent: #6ba6ff;
+  --accent-soft: rgba(107, 166, 255, 0.14);
+  --accent-line: rgba(107, 166, 255, 0.26);
+  --selection: rgba(107, 166, 255, 0.28);
+  --danger: #ff8078;
+  --danger-soft: rgba(255, 128, 120, 0.14);
+  --warning: #e5b85c;
+  --warning-soft: rgba(229, 184, 92, 0.14);
+  --success: #5fd38d;
+  --success-soft: rgba(95, 211, 141, 0.14);
+  --hover: rgba(255, 255, 255, 0.06);
+  --pressed: rgba(255, 255, 255, 0.1);
+  --field: #1a1b1d;
+  --focus: rgba(107, 166, 255, 0.4);
+  --shadow-pop: 0 16px 44px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.tzmd,
+.tzmd button,
+.tzmd input,
+.tzmd textarea,
+.tzmd select {
+  font-family: var(--sans);
+}
+
+/* 文档正文的排版基线，编辑区与预览区共用。 */
+.tzmd .doc-body {
+  font-family: var(--serif);
+  font-size: 16.5px;
+  line-height: 1.75;
+  color: var(--text);
+  letter-spacing: 0.006em;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+/* 滚动条：细、低对比，和客户端保持一致。 */
+.tzmd ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.tzmd ::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-3) 34%, transparent);
+  border: 3px solid transparent;
+  border-radius: 8px;
+  background-clip: content-box;
+}
+
+.tzmd ::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text-3) 55%, transparent);
+  background-clip: content-box;
+  border: 3px solid transparent;
+}
+
+.tzmd ::-webkit-scrollbar-track {
+  background: transparent;
+}

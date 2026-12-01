@@ -1,0 +1,34 @@
+{
+  "code": "port_liberation",
+  "name": "端口释放大师",
+  "version": "1.0.0",
+  "description": "扫描本机所有监听端口，展示占用进程的 CPU、内存、监听地址与启动时间，支持搜索、协议与范围筛选、分页管理和一键结束进程释放端口，并可调用 AI 分析端口风险。",
+  "author": "Developer",
+  "entry": "index.js",
+  "runtime": "vue",
+  "category": "开发工具",
+  "icon": "icon.svg",
+  "keywords": ["端口", "端口占用", "端口释放", "进程", "kill", "port", "devtool"],
+  "tags": ["开发工具", "系统", "端口"],
+  "permissions": ["ai:chat"],
+  "optional": ["ai:chat"],
+  "features": [
+    {
+      "name": "端口释放大师",
+      "description": "扫描本机监听端口，定位占用进程并一键释放",
+      "code": "main",
+      "cmds": ["端口", "端口释放", "端口占用", "释放端口", "port", "kill port", "端口大师"]
+    }
+  ],
+  "clipboardRules": [],
+  "config": {
+    "refreshInterval": 8000
+  },
+  "homepage": "https://docs.toolzen.top/api/plugin-api.html",
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "notes": "首个版本：端口扫描列表、搜索与协议/范围筛选、排序分页、进程详情、结束进程释放端口、AI 智能分析与本地风险规则。"
+    }
+  ]
+}

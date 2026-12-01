@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <title>hosts 切换 · 本地渲染自检</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #ffffff; }
+      #app { width: 100%; height: 100%; }
+    </style>
+    <script>
+      // ?client=1 时套用客户端的真实全局样式与宿主容器，复现线上布局。
+      if (new URLSearchParams(location.search).get('client') === '1') {
+        document.write('<link rel="stylesheet" href="./client.css">')
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script src="../../node_modules/vue/dist/vue.global.js"></script>
+    <script type="module">
+      import App from '../../dist/index.js'
+      import { createMockApi, SAMPLE_HOSTS } from './mock-api.js'
+
+      const params = new URLSearchParams(location.search)
+      // api=mock（默认）模拟新宿主；api=none 模拟浏览器预览（没有 api）。
+      const mode = params.get('api') || 'mock'
+      const api = mode === 'none'
+        ? null
+        : createMockApi({
+            failWrite: params.get('fail') === '1',
+            dark: params.get('dark') === '1',
+            platform: params.get('platform') || 'win32'
+          })
+
+      // client=1 时按客户端真实结构包裹：.workspace > .plugin-page > .builtin-plugin-host。
+      if (params.get('client') === '1') {
+        // 只保留真正包裹插件的两层：.plugin-page > .builtin-plugin-host。
+        // 外层用固定高度容器代替客户端的 .workspace，避免它的 grid 规则干扰复现。
+        const shell = document.createElement('div')
+        shell.className = 'app-shell light'
+        shell.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden'
+        const page = document.createElement('section')
+        page.className = 'plugin-page encoding-page'
+        page.style.cssText = 'flex:1;display:block;padding:0;min-height:0;overflow:hidden'
+        const host = document.createElement('div')
+        host.className = 'builtin-plugin-host builtin-plugin-page-host'
+        host.style.cssText = 'height:100%;min-height:0;overflow:auto'
+        page.appendChild(host)
+        shell.appendChild(page)
+        document.body.appendChild(shell)
+        const app = window.Vue.createApp(App, {
+          config: { hostsPath: '' },
+          initialText: '',
+          enterAction: { code: 'main', type: 'open', payload: '' },
+          api
+        })
+        app.mount(host)
+        window.__app = app
+        window.__sampleHosts = SAMPLE_HOSTS
+      } else {
+        const app = window.Vue.createApp(App, {
+          config: { hostsPath: '' },
+          initialText: '',
+          enterAction: { code: 'main', type: 'open', payload: '' },
+          api
+        })
+        app.mount('#app')
+        window.__app = app
+        window.__sampleHosts = SAMPLE_HOSTS
+      }
+    </script>
+  </body>
+</html>

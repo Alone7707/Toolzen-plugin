@@ -1,0 +1,100 @@
+=== 主进程：screen 源相关片段 ===
+MainWindow();
+  return true;
+}
+function releaseMainWindowVisibilityLock() {
+  windowVisibilityLockCount = Math.max(0, windowVisibilityLockCount - 1);
+  windowVisibilityGuardUntil = Date.now() + 350;
+  showMainWindow();
+  return true;
+}
+async function runWithVisibleNativeDialog(action) {
+  acquireMainWindowVisibilityLock();
+  try {
+    return await action(mainWindow);
+  } finally {
+    releaseMainWindowVisibilityLock();
+  }
+}
+function holdMainWindowBlurHide() {
+  windowVisibilityLockCount += 1;
+}
+function releaseMainWindowBlurHide() {
+  windowVisibilityLockCount = Math.max(0, windowVisibilityLockCount - 1);
+  if (windowVisibilityLockCount === 0) armMainWindowFocusGuard();
+}
+function setApplicationUpdateVisibilityHold(held) {
+  if (held) applicationUpdateVisibilityClaimed = true;
+  if (held === applicationUpdateVisibilityHeld) return held;
+  applicationUpdateVisibilityHeld = held;
+  if (held) acquireMainWindowVisibilityLock();
+  else releaseMainWindowVisibilityLock();
+  return held;
+}
+function setMainWindowClipboardInspectEnabled(senderId, enabled) {
+  if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.id !== senderId) return mainWindowClipboardInspectEnabled;
+  mainWindowClipboardInspectEnabled = enabled;
+  return enabled;
+}
+function setMainWindowBlurHold(senderId, held) {
+  if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.id !== senderId) return mainWindowBlurHoldActive;
+  if (held === mainWindowBlurHoldActive) return held;
+  mainWindowBlurHoldActive = held;
+  if (held) holdMainWindowBlurHide();
+  else releaseMainWindowBlurHide();
+  return held;
+}
+async function runWithNativeDialogOwner(senderId, action) {
+  const senderWindow = electron.BrowserWindow.getAllWindows().find((candidate) => candidate.webContents.id === senderId);
+  if (senderWindow && senderWindow !== mainWindow && !senderWindow.isDestroyed()) return action(senderWindow);
+  return runWithVisibleNativeDialog(action);
+}
+let screenPickResolver = null;
+let screenPickOverlays = [];
+const screenPickOverlayPool = /* @__PURE__ */ new Map();
+const screenPickSources = /* @__PURE__ */ new Map();
+let screenPickOverlayWarmup = null;
+let screenPickCaptureWarmup = null;
+let screenPickCapturePrimed = false;
+let screenPickStarting = false;
+let startupWarmupTimer = null;
+const macStartupWarmupDelayMs = 2500;
+function buildScreenPickOverlayHtml() {
+  const script = [
+    "const loupe=document.getElementById('loupe');",
+    "const zoom=document.getElementById('zoom');",
+    "const zctx=zoom.getContext('2d');",
+    'const sampleCanvas=document.createElement("canvas");',
+    "/* 放大镜复用的局部像素画布。 */",
+    'const sampleContext=sampleCanvas.getContext("2d");',
+    "/* 局部像素画布的绘制上下文。 */",
+    "const hexLabel=document.getElementById('hex');",
+    "const zoomSize=132;",
+    "/* 放大镜里采样画布的边长。 */",
+    "const loupeHeight=zoomSize+18;",
+    "/* 放大镜整体高度：画布 + 底部色值条。 */",
+    "const loupeGap=24;",
+    "/* 放大镜与光标之间留出的距离。 */",
+    "const gridShadowColor='rgba(0,0,0,.42)';",
+    "const gridLightColor='rgba(255,255,255,.5)';",
+    "/* 网格线两层颜色：先压深色再错开一像素压浅色，白底黑底各有一层看得见。 */",
+    "const
+
+
+=== 主进程：是否安装 setDisplayMediaRequestHandler ===
+  setDisplayMediaRequestHandler: 未出现
+  getDisplayMedia: 未出现
+  chromeMediaSource: 未出现
+  displayMediaRequestHandler: 未出现
+
+
+=== 渲染层：插件 api 里出现的采集相关关键字 ===
+  desktopCapturer: 未出现
+  getSources: 未出现
+  getDisplayMediaStream: 未出现
+  capture: ★ 出现
+  MediaStream: 未出现
+  getUserMedia: 未出现
+
+=== 该 api 对象附近出现的键名（去重）===
+shellBeep, hideMainWindow, showMainWindow, outPlugin, detachWindow, setExpendHeight, isDetachedWindow, redirect, getEnterAction, onPluginEnter, onPluginOut, onPluginDetach, onThemeChange, onWindowShow, onWindowHide, get, put, remove, getItem, setItem, removeItem, screenColorPick, getPrimaryDisplay, getAllDisplays, getCursorScreenPoint, getDisplayNearestPoint, getDisplayMatching, screenToDipPoint

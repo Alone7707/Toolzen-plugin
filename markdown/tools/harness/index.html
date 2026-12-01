@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <title>Markdown 编辑器 · 本地渲染自检</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #f7f7f5; }
+      #app { width: 100%; height: 100%; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script src="../../node_modules/vue/dist/vue.global.js"></script>
+    <script type="module">
+      import App from '../../dist/index.js'
+      import { createMockApi } from './mock-api.js'
+
+      const params = new URLSearchParams(location.search)
+      // notion 参数控制 Notion 失败场景：authfail / ratelimit / notfound。
+      const notionMode = params.get('notion') || ''
+      // api=none 模拟浏览器直开（没有宿主 api）。
+      const mode = params.get('api') || 'mock'
+      const api = mode === 'none'
+        ? null
+        : createMockApi({
+            dark: params.get('dark') === '1',
+            failWrite: params.get('fail') === '1',
+            platform: params.get('platform') || 'win32',
+            notionAuthFail: notionMode === 'authfail',
+            notionRateLimit: notionMode === 'ratelimit',
+            notionNotFound: notionMode === 'notfound'
+          })
+
+      const initialText = params.get('text') || ''
+      const enterType = params.get('enter') || 'open'
+
+      // detach=<JSON>：模拟「宿主拆分窗口后带着快照重新启动插件」。
+      // 真实宿主只把 PluginDetachWindowOptions.initialText 原样传成 initialText，
+      // 所以这里也照做：序列化前缀和内容与 App.vue 的 DETACH_PREFIX 保持一致。
+      const detachRaw = params.get('detach')
+      let detachState = null
+      if (detachRaw) {
+        try {
+          detachState = JSON.parse(decodeURIComponent(detachRaw))
+        } catch {
+          detachState = null
+        }
+      }
+      const DETACH_PREFIX = 'tzmd-detach:'
+      // detached=1：模拟「当前是独立窗口但没有拿到快照」的兜底场景。
+      const bareDetached = params.get('detached') === '1'
+      if (detachState && api) {
+        api.__mock.detachedMode = true
+        api.__mock.detachedSnapshot = detachState
+      }
+      if (bareDetached && api) api.__mock.detachedMode = true
+
+      const app = window.Vue.createApp(App, {
+        config: {},
+        // 独立窗口里宿主传的就是这份 initialText。
+        initialText: detachState
+          ? DETACH_PREFIX + JSON.stringify(detachState)
+          : initialText,
+        enterAction: detachState
+          ? { code: 'editor', type: 'open', payload: '' }
+          : { code: 'main', type: enterType, payload: initialText },
+        api
+      })
+      app.mount('#app')
+      window.__app = app
+      window.__api = api
+    </script>
+  </body>
+</html>

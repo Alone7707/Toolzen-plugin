@@ -1,0 +1,89 @@
+{
+  "code": "bulk_rename",
+  "name": "批量重命名",
+  "version": "2.0.6",
+  "description": "复制多个文件后呼出主窗体即可识别并批量改名：查找替换、插入内容、自动编号、手动编辑四种方式，全程实时预览、冲突检测、序号格式化与一键撤销。",
+  "author": "Alone",
+  "entry": "index.js",
+  "runtime": "vue",
+  "category": "效率办公",
+  "icon": "icon.png",
+  "keywords": ["rename", "重命名", "批量", "文件", "编号", "renamer", "改名"],
+  "tags": ["文件", "批量", "效率"],
+  "permissions": ["file:dialog", "file:read", "file:write", "clipboard:read", "clipboard:write"],
+  "features": [
+    {
+      "name": "批量重命名",
+      "description": "复制文件后呼出，按查找替换、插入内容、自动编号或手动编辑批量改名",
+      "code": "main",
+      "cmds": [
+        "重命名",
+        "批量重命名",
+        "rename",
+        "改名",
+        { "type": "file" },
+        { "type": "regex", "match": "^(?:[A-Za-z]:[\\\\/]|\\\\\\\\|/)[^\\n]*(?:\\n(?:[A-Za-z]:[\\\\/]|\\\\\\\\|/)[^\\n]*)*$", "flags": "" }
+      ]
+    }
+  ],
+  "clipboardRules": [
+    {
+      "name": "复制的文件",
+      "pattern": "剪贴板中是文件或文件夹列表（绝对路径）",
+      "example": "D:\\photos\\IMG_0001.jpg",
+      "action": "打开批量重命名并载入这些文件",
+      "matchType": "file"
+    },
+    {
+      "name": "文件路径列表文本",
+      "pattern": "一行或多行绝对路径（复制为路径 / 从编辑器粘贴）",
+      "example": "D:\\photos\\IMG_0001.jpg\nD:\\photos\\IMG_0002.jpg",
+      "action": "打开批量重命名并载入这些文件",
+      "matchType": "regex",
+      "regex": "^(?:[A-Za-z]:[\\\\/]|\\\\\\\\|/)[^\\n]*(?:\\n(?:[A-Za-z]:[\\\\/]|\\\\\\\\|/)[^\\n]*)*$",
+      "regexFlags": "i"
+    }
+  ],
+  "config": {
+    "rememberRules": true,
+    "defaultSort": "name-asc"
+  },
+  "changelog": [
+    {
+      "version": "2.0.5",
+      "notes": "修复：序号类型选「中文数字」或「字母」时，若「开始序号」或「步长」填了能解析成 Infinity 的值（如 1e999），渲染到第二行起会陷入无限循环——界面卡在加载中、CPU 单核跑满、内存持续增长直到进程崩溃。根因是 `Number(x) || 1` 挡不住 Infinity（Infinity 为真值，兜底不生效），而中文数字与字母的进制转换循环没有终止条件。现已改为按有限性判断取值，并给两处转换循环加上界；补位宽度同样做了收敛"
+    },
+    {
+      "version": "2.0.4",
+      "notes": "换用自定义插件图标：icon.png（蓝色圆角方块 + 文稿 A→B + 铅笔，256×256 随包上传，清单 icon 指向包内相对路径）"
+    },
+    {
+      "version": "2.0.3",
+      "notes": "移除插件界面里的「识别诊断」与「宿主能力」入口及弹层：这两块是开发调试信息，不该出现在插件里（模块已存档到 .tools/removed-host-panels，需要时可回滚）；头部只保留「重新识别」"
+    },
+    {
+      "version": "2.0.2",
+      "notes": "压缩自动编号面板：编号设置卡片改为两列网格、字段标签与输入同行、效果行并为卡片底注，卡片高度 267→126px、规则面板 344→184px（751×517 下列表从只能看到 2 行恢复到 4 行）；修掉「固定位数」后缀压在数字上的问题"
+    },
+    {
+      "version": "2.0.1",
+      "notes": "修复撤销报「路径未授权」：撤销的源路径是改名后的新名字、选文件夹时改的是展开出来的子路径，二者都属于插件派生路径，必须在 rename 前先 file.grant 登记；同时撤销支持部分成功并说明失败原因；头部改为单行（来源信息移到悬停提示）"
+    },
+    {
+      "version": "2.0.0",
+      "notes": "接入官方文件能力：声明 file:read / file:write，支持剪贴板文件快捷识别（matchType: \"file\" 与 file 指令）、enterAction.files、api.readClipboardFiles、api.getPathForFile，以及 file.scan / exists / grant / rename / reveal 的官方信封契约；诊断面板升级为宿主能力矩阵"
+    },
+    {
+      "version": "1.2.0",
+      "notes": "新增「识别诊断」面板（如实列出宿主当前暴露的能力并给出结论）；新增「粘贴文件进插件窗口」入口；路径文本解析兼容一行多个带引号路径与 uri-list"
+    },
+    {
+      "version": "1.1.0",
+      "notes": "按需求移除智能重命名、重做界面；新增「识别剪贴板文件」入口与路径文本识别、宿主接口清单弹层"
+    },
+    {
+      "version": "1.0.0",
+      "notes": "首个版本：多种重命名模式、实时预览与差异高亮、冲突检测、序号格式化与撤销"
+    }
+  ]
+}

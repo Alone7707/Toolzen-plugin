@@ -1,0 +1,153 @@
+// 识别诊断：在不改宿主的前提下，把「插件能看到什么」如实列出来。
+// 用于回答一个具体问题：识别不到剪贴板文件，是宿主没开放 API，还是插件没调用。
+
+/** 与文件/剪贴板相关的键名特征。 */
+const KEY_HINT = /(file|clip|path|drop|dialog|scan|rename|fs|folder|dir)/i
+
+/** 列出对象上可调用的方法名（一层）。 */
+function methodNames(target) {
+  if (!target || typeof target !== 'object') return []
+  const names = []
+  for (const key of Object.keys(target)) {
+    try {
+      if (typeof target[key] === 'function') names.push(key)
+    } catch {
+      // getter 抛错就跳过。
+    }
+  }
+  return names.sort()
+}
+
+/** 递归收集对象上的键路径（最多两层），用于发现宿主可能用了别的命名。 */
+function collectKeys(target, prefix = '', depth = 0) {
+  if (!target || typeof target !== 'object' || depth > 1) return []
+  const found = []
+  for (const key of Object.keys(target)) {
+    const label = prefix ? `${prefix}.${key}` : key
+    found.push(label)
+    let value = null
+    try {
+      value = target[key]
+    } catch {
+      value = null
+    }
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      found.push(...collectKeys(value, label, depth + 1))
+    }
+  }
+  return found
+}
+
+/**
+ * 采集诊断信息。
+ * 只做只读调用，绝不写剪贴板。
+ */
+export async function collectDiagnostics({ api, bridge, initialText, enterAction }) {
+  const rows = []
+  const add = (label, value, tone = 'info', hint = '') => rows.push({ label, value, tone, hint })
+  const bridgeApi = typeof window !== 'undefined' ? window.toolzen : null
+  // 官方接口名字；旧客户端可能用别的名字，这里把兜底也算作「有」。
+  const hasClipboardFilesApi = Boolean(
+    (api && typeof api.readClipboardFiles === 'function') ||
+      (api?.file && (typeof api.file.fromClipboard === 'function' || typeof api.file.readClipboard === 'function')) ||
+      (bridgeApi && (typeof bridgeApi.readClipboardFiles === 'function' || typeof bridgeApi.getClipboardFiles === 'function'))
+  )
+  const hasPathForFileApi = Boolean(
+    (api && typeof api.getPathForFile === 'function') || (bridgeApi && typeof bridgeApi.getDroppedPath === 'function')
+  )
+
+  // ---- 宿主给插件的 api ----
+  if (!api) {
+    add('宿主 api 对象', '不存在（浏览器预览模式）', 'bad', '没有宿主注入的 api，任何宿主能力都不可用')
+  } else {
+    const apiMethods = methodNames(api)
+    add('宿主 api 方法数', String(apiMethods.length), 'ok', '')
+    add('宿主 api 方法', apiMethods.join(', ') || '（无）', 'info', '')
+    const nested = collectKeys(api).filter((key) => key.includes('.'))
+    add('宿主 api 子对象键', nested.join(', ') || '（无）', 'info', '')
+    const hits = [...apiMethods, ...nested].filter((key) => KEY_HINT.test(key))
+    add(
+      '疑似文件 / 剪贴板接口',
+      hits.join(', ') || '（一个都没有）',
+      hits.some((key) => /readClipboardFiles|fromClipboard|\.file/i.test(key)) ? 'ok' : 'bad',
+      '插件就是靠这些名字识别宿主能力的'
+    )
+    add('api.file（读元数据/改名）', api.file ? Object.keys(api.file).join(', ') : '不存在', api.file ? 'ok' : 'bad', '没有它就只能复制脚本让用户自己执行')
+    add(
+      '拖放/粘贴路径反查 api.getPathForFile',
+      typeof api.getPathForFile === 'function' ? '可用' : '不可用',
+      typeof api.getPathForFile === 'function' ? 'ok' : 'warn',
+      '官方接口，无需权限；不可用时插件退回 window.toolzen.getDroppedPath 与 File.path'
+    )
+  }
+
+  // ---- 剪贴板文件探测（插件实际走的那条路）----
+  // 注意区分「接口不存在」和「接口在、但剪贴板此刻没有文件」。
+  const clipboardFiles = await bridge.readClipboardFiles()
+  add(
+    '剪贴板文件接口 api.readClipboardFiles',
+    !hasClipboardFilesApi
+      ? '不存在'
+      : clipboardFiles.length
+        ? `可用，此刻返回 ${clipboardFiles.length} 个路径`
+        : '可用，此刻剪贴板里没有文件（返回 0 个）',
+    hasClipboardFilesApi ? 'ok' : 'bad',
+    '官方接口，需要 clipboard:read；Windows 上约 0.5 秒并由宿主缓存 1 秒，插件只在进入时调一次'
+  )
+
+  // ---- 剪贴板文本 ----
+  const text = await bridge.readClipboard()
+  add(
+    '宿主剪贴板文本',
+    text ? `长度 ${text.length}，开头：${text.slice(0, 60).replace(/\n/g, '⏎')}` : '空字符串',
+    text ? 'ok' : 'warn',
+    '复制文件时系统剪贴板没有文本格式，所以这里必然是空'
+  )
+  const webClipboard = typeof navigator !== 'undefined' && navigator.clipboard ? (navigator.clipboard.read ? '可用（含文件/图片）' : '只能 readText') : '不可用'
+  add('浏览器 navigator.clipboard', webClipboard, 'info', '宿主 api 存在时插件不会用它，避免绕过权限')
+
+  // ---- 进入动作 ----
+  const payload = [initialText, enterAction?.payload].filter((item) => typeof item === 'string' && item).join('\n')
+  add(
+    '进入动作载荷',
+    payload ? `type=${enterAction?.type || '-'}，长度 ${payload.length}` : '空',
+    payload ? 'ok' : 'warn',
+    '你从搜索框进入时，宿主只会带上它识别到的文本；复制文件时这里是空的'
+  )
+
+  // ---- 拖放桥 ----
+  add(
+    '拖放路径反查 getDroppedPath',
+    typeof bridgeApi?.getDroppedPath === 'function' ? '可用' : '不可用',
+    typeof bridgeApi?.getDroppedPath === 'function' ? 'ok' : 'bad',
+    '把文件拖进插件窗口时靠它拿到真实路径（宿主内部桥，优先用 api.getPathForFile）'
+  )
+  if (bridgeApi) {
+    const bridgeHits = methodNames(bridgeApi).filter((key) => /clip|file|path|drop|dialog/i.test(key))
+    add('window.toolzen 相关方法', bridgeHits.join(', ') || '（无）', 'info', '宿主主桥暴露的全部剪贴板/文件相关能力；插件优先走 api，不直连它')
+  }
+
+  return rows
+}
+
+/** 把诊断结果转成可粘贴的文本。 */
+export function diagnosticsToText(rows, extra = {}) {
+  const lines = ['批量重命名 · 识别诊断']
+  for (const row of rows) lines.push(`${row.label}: ${row.value}`)
+  lines.push(`时间: ${new Date().toLocaleString()}`)
+  if (extra.manifest) lines.push(`插件权限声明: ${extra.manifest}`)
+  return lines.join('\n')
+}
+
+/** 一句话结论。 */
+export function diagnosisSummary(rows) {
+  const filesApi = rows.find((row) => row.label.startsWith('剪贴板文件接口'))
+  if (filesApi?.tone === 'ok') {
+    return /0 个/.test(filesApi.value)
+      ? '宿主支持剪贴板文件识别，接口可用；此刻剪贴板里没有文件，复制文件后呼出即可识别。'
+      : '宿主支持剪贴板文件识别，入口正常。'
+  }
+  const fileApi = rows.find((row) => row.label.startsWith('api.file'))
+  if (fileApi && !/不存在/.test(fileApi.value)) return '宿主有文件接口，但没有剪贴板文件接口：复制文件识别不了，可以拖放或手动添加。'
+  return '当前宿主没有暴露任何能读到「剪贴板里的文件」的接口：这是宿主 API 缺失，不是插件没调用。'
+}

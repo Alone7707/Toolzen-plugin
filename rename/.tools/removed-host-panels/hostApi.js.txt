@@ -1,0 +1,121 @@
+// 宿主能力清单：与官方文档（https://docs.toolzen.top/api/file）一一对应，
+// 并在运行时探测当前宿主到底提供了哪些，界面里直接展示。
+
+/** 官方文档地址。 */
+export const FILE_DOC_URL = 'https://docs.toolzen.top/api/file'
+
+/**
+ * 每一行：
+ * kind        manifest = 插件在清单里的声明；api = 宿主暴露给插件的接口
+ * api         对应的声明写法或接口签名
+ * permission  需要的权限
+ * purpose     用来做什么
+ * detect      运行时探测函数；null 表示无法在运行时判断（例如剪贴板候选由宿主决定）
+ */
+export const HOST_CAPABILITIES = [
+  {
+    id: 'file-match',
+    kind: 'manifest',
+    title: '剪贴板文件快捷识别',
+    api: 'clipboardRules[].matchType: "file" / cmds: [{ type: "file" }]',
+    permission: 'clipboard:read',
+    purpose: '用户复制文件后呼出，宿主把本插件列为「快捷识别」候选',
+    detect: null
+  },
+  {
+    id: 'enter-files',
+    kind: 'api',
+    title: '进入动作带文件数组',
+    api: 'enterAction = { code: "clipboard", type: "file", payload, files }',
+    permission: 'clipboard:read',
+    purpose: '点候选卡片进入时直接拿到绝对路径（独立窗口会被规范化，所以还要有余量）',
+    detect: null
+  },
+  {
+    id: 'read-clipboard-files',
+    kind: 'api',
+    title: '读取剪贴板文件列表',
+    api: 'api.readClipboardFiles(): Promise<string[]>',
+    permission: 'clipboard:read',
+    purpose: '插件进入后主动拉取复制的文件路径（Windows 上约 0.5 秒，宿主缓存 1 秒）',
+    detect: (api) => typeof api?.readClipboardFiles === 'function'
+  },
+  {
+    id: 'get-path-for-file',
+    kind: 'api',
+    title: '拖放 / 粘贴文件反查路径',
+    api: 'api.getPathForFile(file): string',
+    permission: '无需权限',
+    purpose: '把拖入或粘贴进来的 File 还原成绝对本地路径',
+    detect: (api) => typeof api?.getPathForFile === 'function'
+  },
+  {
+    id: 'scan',
+    kind: 'api',
+    title: '读取文件元信息',
+    api: 'api.file.scan(paths, options): Promise<{ ok, entries, errors, truncated }>',
+    permission: 'file:read',
+    purpose: '名称、扩展名、大小、修改/创建时间、是否目录',
+    detect: (api) => typeof api?.file?.scan === 'function'
+  },
+  {
+    id: 'exists',
+    kind: 'api',
+    title: '目标是否已存在',
+    api: 'api.file.exists(paths): Promise<{ ok, exists: boolean[] }>',
+    permission: 'file:read',
+    purpose: '执行前标出「目录里已有同名文件」，避免覆盖',
+    detect: (api) => typeof api?.file?.exists === 'function'
+  },
+  {
+    id: 'grant',
+    kind: 'api',
+    title: '登记授权路径',
+    api: 'api.file.grant(paths): Promise<{ ok, granted, rejected }>',
+    permission: 'file:write',
+    purpose: '拖入插件拖放区的文件不会被自动登记，必须显式 grant 之后才允许改名',
+    detect: (api) => typeof api?.file?.grant === 'function'
+  },
+  {
+    id: 'rename',
+    kind: 'api',
+    title: '批量重命名',
+    api: 'api.file.rename({ items, dryRun, onConflict }): Promise<{ ok, results, items, applied }>',
+    permission: 'file:write',
+    purpose: '真正落盘；dryRun 预检，applied 用于撤销，单次最多 5000 项',
+    detect: (api) => typeof api?.file?.rename === 'function'
+  },
+  {
+    id: 'reveal',
+    kind: 'api',
+    title: '在文件管理器中定位',
+    api: 'api.file.reveal(path): Promise<boolean>',
+    permission: 'file:read',
+    purpose: '执行后一键查看结果',
+    detect: (api) => typeof api?.file?.reveal === 'function'
+  },
+  {
+    id: 'expend-height',
+    kind: 'api',
+    title: '主窗体按内容撑高',
+    api: 'api.setExpendHeight(height, { minimumHeight })',
+    permission: '无需权限',
+    purpose: '整屏工具需要 ≥700px 才放得下列表与规则面板',
+    detect: (api) => typeof api?.setExpendHeight === 'function'
+  }
+]
+
+/** 运行时探测：给每一行标出当前宿主是否提供。 */
+export function detectCapabilities(api) {
+  return HOST_CAPABILITIES.map((item) => ({
+    ...item,
+    supported: item.detect ? Boolean(item.detect(api)) : null
+  }))
+}
+
+/** 一句话统计。 */
+export function capabilitySummary(rows) {
+  const checkable = rows.filter((row) => row.kind === 'api' && row.detect)
+  const ready = checkable.filter((row) => row.supported).length
+  return `宿主接口 ${ready}/${checkable.length} 项可用`
+}

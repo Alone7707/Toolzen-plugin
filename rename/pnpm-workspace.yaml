@@ -1,0 +1,3 @@
+# pnpm 10+ 的构建脚本放行名单：esbuild 需要执行安装脚本才能拿到本机二进制。
+allowBuilds:
+  esbuild: true

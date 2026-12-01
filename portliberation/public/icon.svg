@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="端口释放大师">
+  <rect width="256" height="256" rx="58" fill="#17181a"/>
+  <path d="M92 58v32M164 58v32" fill="none" stroke="#fb923c" stroke-width="15" stroke-linecap="round"/>
+  <path d="M68 94h120v42c0 33-27 60-60 60s-60-27-60-60V94Z" fill="#fb923c"/>
+  <path d="M128 196v26" fill="none" stroke="#f4f4f2" stroke-width="14" stroke-linecap="round"/>
+  <path d="M42 112H24M46 142H28" fill="none" stroke="#fb923c" stroke-width="10" stroke-linecap="round" opacity=".5"/>
+  <path d="M214 112h18M210 142h18" fill="none" stroke="#fb923c" stroke-width="10" stroke-linecap="round" opacity=".5"/>
+</svg>

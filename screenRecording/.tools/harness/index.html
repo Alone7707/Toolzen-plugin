@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <title>屏幕录制 · 本地渲染自检</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #eef0f4; }
+      /* 容器跟着视口走：真实客户端窗口约 751×517 CSS px，宽窗按 1398×950 验收。 */
+      #app { width: 100%; height: 100%; background: #fff; }
+    </style>
+    <!--
+      hostlike=1：模拟真实客户端的挂载环境。
+
+      真实宿主把插件放进一个「高度由内容决定」的容器里，并没有 html/body/#app 的
+      100% 高度链。本自检页默认给了完整的定高链，比真实宿主宽松，会掩盖
+      「依赖父级定高才能正常布局」这类问题——真实的变形 bug 就是这么漏掉的。
+    -->
+    <style id="hostlike-style"></style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script src="../../node_modules/vue/dist/vue.global.js"></script>
+    <script type="module">
+      import App from '../../dist/index.js'
+      import { createMockApi, createLegacyHostApi, createPartialHostApi } from './mock-api.js'
+
+      const params = new URLSearchParams(location.search)
+      // api=mock（默认）：能力齐全的新宿主；legacy：旧客户端（无任何录屏能力）；
+      // partial：只有标准采集通道、没有窗口枚举；none：完全没有宿主 api。
+      const mode = params.get('api') || 'mock'
+      const dark = params.get('dark') === '1'
+
+      /*
+       * fresh=1：清掉上一次自检留在 localStorage 里的偏好。
+       * 插件会记忆上次用的模式，而所有场景共用同一个源，不清掉的话
+       * 后面场景会继承前面场景的模式，断言就不可复现了。
+       */
+      if (params.get('fresh') === '1') {
+        try { localStorage.removeItem('screen_recorder:prefs') } catch { /* 忽略 */ }
+      }
+
+      // hostlike=1：去掉定高链，改成真实宿主那种「高度由内容决定」的环境。
+      if (params.get('hostlike') === '1') {
+        document.getElementById('hostlike-style').textContent =
+          'html, body { height: auto !important; } #app { height: auto !important; }'
+      }
+
+      /** 造出对应档位的假宿主。 */
+      function buildApi() {
+        if (mode === 'none') return null
+        if (mode === 'legacy') return createLegacyHostApi()
+        if (mode === 'partial') return createPartialHostApi()
+        /*
+         * capture=1：开放「屏幕采集」那一整块能力（desktopCapturer / capture /
+         * overlay.selectRegion / holdSessionReset…）。
+         *
+         * 为什么要这个开关：区域模式有两套选区界面 —— 宿主有
+         * overlay.selectRegion 就走**桌面级覆盖层**，没有才退回窗口内画布。
+         * 不传这个开关时 overlay 根本不存在，区域场景会静默走降级路径，
+         * 断言「框选调用了覆盖层」自然失败（踩过：看起来像脚本选择器坏了，
+         * 实际是假宿主压根没提供那条能力）。
+         */
+        const capture = params.get('capture') === '1'
+        return createMockApi({
+          dark,
+          config: { defaultMode: 'fullscreen', countdown: 3, fps: 30, quality: 'high' },
+          exposeScreenCapture: capture,
+          exposeSources: params.get('sources') === '1',
+          regionRect: params.get('noregion') === '1' ? null : undefined
+        })
+      }
+
+      const api = buildApi()
+      if (dark) document.documentElement.dataset.theme = 'dark'
+
+      /*
+       * nocapture=1：把浏览器自带的采集接口也摘掉，模拟「宿主既没有开放采集能力，
+       * 渲染层也没有可用通道」的最坏情况，用来验证插件是否如实降级。
+       * 普通浏览器一定自带 getDisplayMedia，所以不摘掉就测不出这条路径。
+       */
+      if (params.get('nocapture') === '1' && navigator.mediaDevices) {
+        for (const name of ['getDisplayMedia', 'getUserMedia']) {
+          Object.defineProperty(navigator.mediaDevices, name, { value: undefined, configurable: true })
+        }
+      }
+
+      // 宿主内部 bridge（真实客户端里由 preload 注入）。
+      if (!window.toolzen) {
+        window.toolzen = { getDroppedPath: () => '', readClipboardText: async () => '' }
+      }
+
+      const app = window.Vue.createApp(App, {
+        config: { defaultMode: 'fullscreen', countdown: 3, fps: 30, quality: 'high' },
+        initialText: '',
+        enterAction: { code: 'main', type: 'open', payload: '' },
+        api
+      })
+      app.mount('#app')
+
+      /*
+       * noscope=1：抹掉所有 data-v-* 属性。
+       *
+       * Vue 的 scoped 样式靠 [data-v-xxx] 属性选择器命中；真实客户端里出现过
+       * 「scoped 样式没生效、非 scoped 生效」的情况，导致 .workspace 的 display:flex
+       * 失效 —— 预览被压成一条缝、配置栏掉到下面。这个开关忠实复现那个状态，
+       * 用来保证「骨架样式放在非 scoped 块里」这件事不会退化。
+       */
+      if (params.get('noscope') === '1') {
+        for (const el of document.querySelectorAll('*')) {
+          for (const name of [...el.getAttributeNames()]) {
+            if (name.startsWith('data-v-')) el.removeAttribute(name)
+          }
+        }
+      }
+
+      // 自检脚本通过这些句柄驱动界面并读取状态。
+      window.__app = app
+      window.__api = api
+      window.__mode = mode
+    </script>
+  </body>
+</html>
