@@ -1,11 +1,15 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { describeHost, isDevPort } from '../lib/ports.js'
 import { formatBytes, formatPercent, formatRelative, hueFromText } from '../lib/format.js'
 
 const props = defineProps({
-  /** 当前页的记录。 */
+  /** 当前已加载的记录。 */
   entries: { type: Array, default: () => [] },
+  /** 筛选后的总条数。 */
+  total: { type: Number, default: 0 },
+  /** 是否还有更多记录可加载。 */
+  hasMore: { type: Boolean, default: false },
   /** 排序字段。 */
   sortKey: { type: String, default: 'port' },
   /** 排序方向。 */
@@ -20,20 +24,55 @@ const props = defineProps({
   emptyText: { type: String, default: '' }
 })
 
-const emit = defineEmits(['sort', 'release', 'inspect'])
+const emit = defineEmits(['sort', 'release', 'inspect', 'load-more'])
 
 /** 表头列。 */
 const columns = [
-  { key: 'process', label: '进程名', sortable: true, width: '27%' },
-  { key: 'port', label: '端口', sortable: true, width: '7%' },
+  { key: 'process', label: '进程名', sortable: true, width: '24%' },
+  { key: 'port', label: '端口', sortable: true, width: '8%' },
   { key: 'protocol', label: '协议', sortable: true, width: '7%' },
-  { key: 'address', label: '地址', sortable: false, width: '23%' },
-  { key: 'pid', label: 'PID', sortable: true, width: '7%' },
+  { key: 'address', label: '地址', sortable: false, width: '20%' },
+  { key: 'pid', label: 'PID', sortable: true, width: '8%' },
   { key: 'cpu', label: 'CPU', sortable: true, width: '7%' },
-  { key: 'memory', label: '内存', sortable: true, width: '8%' },
+  { key: 'memory', label: '内存', sortable: true, width: '9%' },
   { key: 'started', label: '启动时间', sortable: false, width: '9%' },
-  { key: 'actions', label: '操作', sortable: false, width: '9%' }
+  { key: 'actions', label: '操作', sortable: false, width: '8%' }
 ]
+
+const wrapRef = ref(null)
+// 滚动容器，用于判断是否接近底部。
+let nearBottomBusy = false
+// 一次触底只请求一批，等 DOM 更新后再放开。
+
+/** 滚到接近底部时请求加载下一批；窗口很高、列表还没撑出滚动条时也会自动补。 */
+function checkNearBottom() {
+  if (!props.hasMore || nearBottomBusy) return
+  const wrap = wrapRef.value
+  if (!wrap) return
+  const remaining = wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight
+  if (remaining > 120) return
+  nearBottomBusy = true
+  emit('load-more')
+  nextTick(() => {
+    nearBottomBusy = false
+    if (props.hasMore) checkNearBottom()
+  })
+}
+
+watch(() => props.entries.length, () => {
+  nextTick(() => {
+    nearBottomBusy = false
+    checkNearBottom()
+  })
+})
+
+onMounted(() => {
+  nextTick(() => checkNearBottom())
+})
+
+onBeforeUnmount(() => {
+  nearBottomBusy = false
+})
 
 /** 判断某列是否处于排序状态。 */
 function sortState(key) {
@@ -76,7 +115,7 @@ const emptyTitle = computed(() => {
 </script>
 
 <template>
-  <div class="table-wrap">
+  <div ref="wrapRef" class="table-wrap" @scroll.passive="checkNearBottom">
     <table class="port-table" role="grid">
       <colgroup>
         <col v-for="column in columns" :key="column.key" :style="{ width: column.width }" />
@@ -149,6 +188,11 @@ const emptyTitle = computed(() => {
       </tbody>
     </table>
 
+    <div v-if="entries.length" class="load-status" :class="{ more: hasMore }" role="status">
+      <span v-if="hasMore">继续向下滚动加载更多…</span>
+      <span v-else>已显示全部 {{ total || entries.length }} 条</span>
+    </div>
+
     <div v-if="!entries.length" class="empty-state">
       <div class="empty-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -181,7 +225,7 @@ const emptyTitle = computed(() => {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 9px 12px;
+  padding: 8px 8px;
   color: #667085;
   background: #fbfbfc;
   font-size: 11.5px;
@@ -221,7 +265,7 @@ const emptyTitle = computed(() => {
 
 .port-table tbody td {
   height: 40px;
-  padding: 0 12px;
+  padding: 0 8px;
   border-top: 1px solid #f4f5f7;
   color: #344054;
   overflow: hidden;
@@ -243,7 +287,7 @@ const emptyTitle = computed(() => {
 }
 
 .col-process {
-  padding-left: 16px !important;
+  padding-left: 12px !important;
 }
 
 .col-port {
@@ -394,6 +438,19 @@ const emptyTitle = computed(() => {
   to {
     transform: rotate(360deg);
   }
+}
+
+.load-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-top: 1px solid #f4f5f7;
+  color: #98a2b3;
+  background: #fbfbfc;
+  font-size: 11.5px;
+  line-height: 1.5;
 }
 
 .empty-state {
