@@ -80,7 +80,7 @@
         ]
       },
       "sourceDir": "fanyi",
-      "sourceCommit": "93d564fb90028146672ec91cebf30077cdb9b935",
+      "sourceCommit": "dd3c0a48824bfc4315a2544c868e8ba209be80bd",
       "publishedAt": "2026-12-23T08:52:26.754Z",
       "sizeBytes": 16199,
       "sha256": "541cc7821e3e980a0abb493c3504b54696ba7f3c4a2b9c66b311f0d9a869d756"
@@ -200,7 +200,7 @@
         ]
       },
       "sourceDir": "rename",
-      "sourceCommit": "93d564fb90028146672ec91cebf30077cdb9b935",
+      "sourceCommit": "dd3c0a48824bfc4315a2544c868e8ba209be80bd",
       "publishedAt": "2026-12-23T08:52:26.754Z",
       "sizeBytes": 104041,
       "sha256": "c9381079efae8f122fb046044e898d9f9e8a3e3dd8b1afe2c168a8a3b9cffb0c"
@@ -259,7 +259,7 @@
         ]
       },
       "sourceDir": "editHosts",
-      "sourceCommit": "93d564fb90028146672ec91cebf30077cdb9b935",
+      "sourceCommit": "dd3c0a48824bfc4315a2544c868e8ba209be80bd",
       "publishedAt": "2026-12-23T08:52:26.754Z",
       "sizeBytes": 131949,
       "sha256": "76b523b5f3da53b4b4555bf650702c3b05c1042253ddede89433a6b9c9e568e3"
@@ -372,7 +372,7 @@
         ]
       },
       "sourceDir": "markdown",
-      "sourceCommit": "93d564fb90028146672ec91cebf30077cdb9b935",
+      "sourceCommit": "dd3c0a48824bfc4315a2544c868e8ba209be80bd",
       "publishedAt": "2026-12-23T08:52:26.754Z",
       "sizeBytes": 368906,
       "sha256": "1e8ae184040ba56324ed548a65baef6673aa904ca452f846cabb218519ec6a96"
@@ -381,8 +381,8 @@
       "manifest": {
         "code": "port_liberation",
         "name": "端口释放大师",
-        "version": "1.0.0",
-        "description": "扫描本机所有监听端口，展示占用进程的 CPU、内存、监听地址与启动时间，支持搜索、协议与范围筛选、分页管理和一键结束进程释放端口，并可调用 AI 分析端口风险。",
+        "version": "1.0.1",
+        "description": "扫描本机所有监听端口，展示占用进程的 CPU、内存、监听地址与启动时间，支持搜索、协议与范围筛选、分页管理和一键结束进程释放端口，并通过本地规则分析端口风险。",
         "author": "Developer",
         "entry": "index.js",
         "runtime": "vue",
@@ -403,10 +403,15 @@
           "端口"
         ],
         "permissions": [
-          "ai:chat"
+          "ports:read",
+          "ports:kill"
+        ],
+        "minApiLevel": 9,
+        "requires": [
+          "ports:read"
         ],
         "optional": [
-          "ai:chat"
+          "ports:kill"
         ],
         "features": [
           {
@@ -431,16 +436,20 @@
         "homepage": "https://docs.toolzen.top/api/plugin-api.html",
         "changelog": [
           {
+            "version": "1.0.1",
+            "notes": "改用本地端口风险规则，声明端口读取与释放权限。"
+          },
+          {
             "version": "1.0.0",
             "notes": "首个版本：端口扫描列表、搜索与协议/范围筛选、排序分页、进程详情、结束进程释放端口、AI 智能分析与本地风险规则。"
           }
         ]
       },
       "sourceDir": "portliberation",
-      "sourceCommit": "93d564fb90028146672ec91cebf30077cdb9b935",
-      "publishedAt": "2026-12-23T08:52:26.754Z",
-      "sizeBytes": 33508,
-      "sha256": "28937648488b2f641c9dfd641c6c77f4be64fd0388c0029dbe93da51bd5fc407"
+      "sourceCommit": "dd3c0a48824bfc4315a2544c868e8ba209be80bd",
+      "publishedAt": "2026-12-23T10:09:30.510Z",
+      "sizeBytes": 29129,
+      "sha256": "339a9fa27641915c4df6c32881729168cf37ba0666bc6cc4ac7654cb957d077e"
     },
     {
       "manifest": {
@@ -558,7 +567,7 @@
         ]
       },
       "sourceDir": "screenRecording",
-      "sourceCommit": "93d564fb90028146672ec91cebf30077cdb9b935",
+      "sourceCommit": "dd3c0a48824bfc4315a2544c868e8ba209be80bd",
       "publishedAt": "2026-12-23T08:52:26.754Z",
       "sizeBytes": 108808,
       "sha256": "63a570cc36e202b607a25459d80d53e54947ed44afc1ffadee9b71290b206f14"
@@ -627,7 +636,7 @@
         ]
       },
       "sourceDir": "tcipher",
-      "sourceCommit": "93d564fb90028146672ec91cebf30077cdb9b935",
+      "sourceCommit": "dd3c0a48824bfc4315a2544c868e8ba209be80bd",
       "publishedAt": "2026-12-23T08:52:26.754Z",
       "sizeBytes": 9445,
       "sha256": "5234c73a8646d826be9a10d643b2250bf14455ce9af41a1166a92f4dcd7e25ae"
