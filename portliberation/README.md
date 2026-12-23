@@ -1,6 +1,6 @@
 # 端口释放大师
 
-ToolZen 插件：扫描本机监听端口，展示占用进程的 CPU、内存、监听地址与启动时间，支持搜索、协议/范围筛选、排序分页、进程详情、结束进程释放端口，以及 AI 分析端口风险。
+ToolZen 插件：扫描本机监听端口，展示占用进程的 CPU、内存、监听地址与启动时间，支持搜索、协议/范围筛选、排序分页、进程详情和结束进程释放端口。风险提示基于本地规则。
 
 ## 文件结构
 
@@ -14,15 +14,14 @@ portliberation/
       PortTable.vue            端口列表与空状态
       ReleaseDialog.vue        结束进程前的二次确认
       DetailDrawer.vue         进程详情
-      AiDialog.vue             本地风险规则 + AI 分析
+      RiskDialog.vue           展示本地规则命中的端口风险
     lib/
       bridge.js                宿主 API 适配与降级（唯一与宿主交互的层）
       ports.js                 数据归一化、筛选、排序、分页、本地风险规则
-      analysis.js              AI 提示词与分析请求
       format.js                数字/字节/时间格式化
   preview/                     浏览器预览（不打包进插件）
   public/icon.svg
-  dist/                        上传给客户端的产物
+  dist/                        GitHub Actions 打包的发布产物
 ```
 
 ## 运行
@@ -33,7 +32,7 @@ npm run build      # 生成 dist
 npm run dev        # 持续构建
 ```
 
-上传时只提交 `dist` 目录。
+发布流程从插件目录构建 `dist` 并生成版本 ZIP。
 
 ## 宿主能力契约
 
@@ -61,12 +60,12 @@ npm run dev        # 持续构建
 
 结束进程的错误码会翻译成中文提示：`unsupported`、`denied` / `permission-denied`、`elevated`、`not-found`、`protected`、`invalid`、`timeout`。
 
-AI 分析使用官方 `api.ai()`（`ai:chat`），通过 `api.hasCapability('ai:chat')` 判断可用性；不可用时只展示本地风险规则。
+清单要求 `ports:read`，可选 `ports:kill`。风险规则在本地读取当前筛选结果，不需要网络或模型服务。
 
 ## 兼容与降级
 
 - 宿主没有 `api.ports.*`：显示演示数据、顶部黄条说明，所有释放按钮禁用，不会调用任何进程操作。
-- 宿主没有 AI：隐藏「AI 分析」按钮，本地规则仍然可用。
+- 宿主仅开放端口读取：可查看端口与风险提示，不能结束进程。
 - 结束进程失败：保留确认弹窗并显示具体原因，列表不刷新。
 - 受保护进程：列表与详情中的释放按钮都禁用，确认弹窗只保留「知道了」。
 
