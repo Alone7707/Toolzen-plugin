@@ -46,9 +46,34 @@ function pickHost(record) {
   return '*'
 }
 
+/** 修整进程名：旧版宿主用 lsof 解析时，非 ASCII 进程名可能被截断/转义成 `?\x89\x8b`。 */
+function cleanProcessName(value) {
+  const text = String(value || '').trim()
+  if (!text) return ''
+  if (!/\\x[0-9a-fA-F]{2}/.test(text)) {
+    return /[\uFFFD\u0000-\u001f]/.test(text) ? '' : text
+  }
+  // 整串只由可打印 ASCII 和 \xNN 转义组成时，尝试还原成 UTF-8；否则视为不可读的残片。
+  if (!/^[\x20-\x7e]*(?:\\x[0-9a-fA-F]{2}[\x20-\x7e]*)*$/.test(text)) return ''
+  const bytes = []
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] === '\\' && text[index + 1] === 'x') {
+      bytes.push(parseInt(text.slice(index + 2, index + 4), 16))
+      index += 3
+    } else {
+      bytes.push(text.charCodeAt(index))
+    }
+  }
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(bytes)).trim()
+  } catch {
+    return ''
+  }
+}
+
 /** 统一读取进程名。 */
 function pickProcessName(record) {
-  return String(record.name || record.processName || record.process || record.exe || record.command || '').trim()
+  return cleanProcessName(record.name || record.processName || record.process || record.exe || record.command)
 }
 
 /** 读取 CPU 占用；默认按百分比解释，宿主明确给出比例时才换算。 */
@@ -282,23 +307,7 @@ export function describeHost(host) {
   return text
 }
 
-/** 把记录组织成给 AI 的分析列表，限制条数避免超出上下文。 */
-export function buildAnalysisRows(entries, limit = 60) {
-  return entries.slice(0, limit).map((entry) => ({
-    port: entry.port,
-    protocol: entry.protocol,
-    address: entry.host,
-    pid: entry.pid,
-    process: entry.processName,
-    command: entry.command || undefined,
-    cpu: entry.cpu ?? undefined,
-    memory: entry.memory ?? undefined,
-    devPort: isDevPort(entry.port) || undefined,
-    exposed: entry.wildcard || undefined
-  }))
-}
-
-/** 根据单条记录给出页面能直接展示的风险提示，无需调用 AI。 */
+/** 根据监听记录生成可在页面展示的本地风险提示。 */
 export function localFindings(entries) {
   const findings = []
   const seen = new Set()
