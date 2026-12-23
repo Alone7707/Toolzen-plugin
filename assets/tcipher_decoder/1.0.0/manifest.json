@@ -1,0 +1,49 @@
+{
+  "code": "tcipher_decoder",
+  "name": "TCipher 解码器",
+  "version": "1.0.0",
+  "description": "解码 TCipher 分片密文，并展示原始文本、URL 解码结果和查询参数",
+  "author": "Developer",
+  "entry": "index.js",
+  "runtime": "vue",
+  "category": "开发工具",
+  "icon": "TC",
+  "keywords": ["tcipher", "decode", "decoder", "解码", "密文"],
+  "tags": ["解码", "文本", "开发工具"],
+  "permissions": ["clipboard:read", "clipboard:write"],
+  "features": [
+    {
+      "name": "TCipher 解码",
+      "description": "还原 TCipher 分片密文并解析 URL 参数",
+      "code": "decode",
+      "cmds": [
+        "tcipher",
+        "TCipher 解码",
+        {
+          "type": "regex",
+          "match": "^V\\d+\\.\\d+\\.\\d+@@[A-Za-z0-9+/=@\\s]{16,}$",
+          "flags": ""
+        }
+      ]
+    }
+  ],
+  "clipboardRules": [
+    {
+      "name": "TCipher 密文",
+      "pattern": "以 Vx.x.x@@ 开头的 TCipher 密文",
+      "example": "V1.1.0@@JGUGxhdCUyVG91cmw9...",
+      "action": "打开 TCipher 解码器",
+      "matchType": "regex",
+      "regex": "^V\\d+\\.\\d+\\.\\d+@@[A-Za-z0-9+/=@\\s]{16,}$",
+      "regexFlags": ""
+    }
+  ],
+  "config": {},
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-08-28",
+      "notes": "首个版本，支持 TCipher 解码、URL 解码、参数表和剪贴板快捷识别"
+    }
+  ]
+}

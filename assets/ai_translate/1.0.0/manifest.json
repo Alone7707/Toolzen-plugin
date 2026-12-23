@@ -1,0 +1,53 @@
+{
+  "code": "ai_translate",
+  "name": "AI 翻译",
+  "version": "1.0.0",
+  "description": "基于 GLM-4.7-Flash 的流式 AI 翻译。支持多目标语言、自动识别源语言、保留原文 Markdown 与占位符格式，译文可一键复制。",
+  "author": "ToolZen",
+  "entry": "index.js",
+  "runtime": "vue",
+  "category": "效率办公",
+  "icon": "🌐",
+  "keywords": ["translate", "翻译", "ai翻译", "英文翻译", "中译英", "glm"],
+  "tags": ["AI", "翻译", "效率"],
+  "permissions": ["network:fetch", "clipboard:read", "clipboard:write"],
+  "requires": ["network:fetch"],
+  "optional": ["clipboard:read", "clipboard:write"],
+  "features": [
+    {
+      "name": "AI 翻译",
+      "description": "用 GLM-4.7-Flash 流式翻译文本",
+      "code": "translate",
+      "cmds": [
+        "翻译",
+        "fy",
+        "translate",
+        "ai翻译",
+        { "type": "over", "minLength": 8, "maxLength": 8000 }
+      ]
+    }
+  ],
+  "clipboardRules": [
+    {
+      "name": "外文文本",
+      "pattern": "至少两个词、不含中日韩字符的外文句子",
+      "example": "The quick brown fox jumps over the lazy dog",
+      "action": "调用 AI 翻译",
+      "matchType": "regex",
+      "regex": "^(?![\\[{<])(?=[\\s\\S]{8,}$)[^\\u4e00-\\u9fff\\u3040-\\u30ff\\uac00-\\ud7af\\s]+\\s+[A-Za-z\\u00c0-\\u024f\\u0370-\\u03ff\\u0400-\\u04ff][^\\u4e00-\\u9fff\\u3040-\\u30ff\\uac00-\\ud7af]*$"
+    }
+  ],
+  "config": {
+    "targetLang": "zh",
+    "model": "glm-4.7-flash",
+    "stream": true,
+    "temperature": 0.3
+  },
+  "homepage": "https://docs.toolzen.top/api/plugin-api.html",
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "notes": "首个版本：流式翻译、多目标语言、格式保留、重试与设置面板。"
+    }
+  ]
+}

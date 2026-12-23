@@ -1,0 +1,32 @@
+{
+  "code": "edit_hosts",
+  "name": "hosts 切换",
+  "version": "1.0.0",
+  "description": "查看并管理系统 hosts 文件：按开发、测试、生产等环境保存配置，一键写入系统 hosts，支持自定义分组与只读查看。",
+  "author": "Developer",
+  "entry": "index.js",
+  "runtime": "vue",
+  "category": "开发工具",
+  "icon": "icon.png",
+  "keywords": ["hosts", "hosts切换", "修改hosts", "域名映射", "开发环境", "edit hosts"],
+  "tags": ["开发工具", "系统", "配置"],
+  "permissions": ["file:read", "file:read-content", "file:write"],
+  "features": [
+    {
+      "name": "hosts 切换",
+      "description": "查看系统 hosts 文件内容，管理多套环境配置并写入系统 hosts",
+      "code": "main",
+      "cmds": ["hosts", "hosts切换", "修改hosts", "edit hosts"]
+    }
+  ],
+  "clipboardRules": [],
+  "config": {
+    "hostsPath": ""
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "notes": "首个版本：查看系统 hosts、分环境配置、一键写入、自定义分组与帮助说明"
+    }
+  ]
+}

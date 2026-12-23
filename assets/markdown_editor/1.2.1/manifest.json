@@ -1,0 +1,63 @@
+{
+  "code": "markdown_editor",
+  "name": "Markdown 编辑器",
+  "version": "1.2.1",
+  "description": "Typora 风格的 Markdown 编辑器：所见即所得排版，提供所见即所得、源码、分栏、预览四种视图并共用同一份文档，支持大纲导航、查找替换、图片自动存入 assets、草稿恢复与导出带样式的单文件 HTML。",
+  "author": "Developer",
+  "entry": "index.js",
+  "runtime": "vue",
+  "category": "效率办公",
+  "icon": "icon.png",
+  "keywords": ["markdown", "md", "编辑器", "markdown编辑器", "typora", "所见即所得", "笔记", "文档", "editor", "markdown editor"],
+  "tags": ["Markdown", "编辑器", "文档", "写作", "效率"],
+  "permissions": ["file:dialog", "file:read", "file:read-content", "file:write", "clipboard:read", "clipboard:write", "network:fetch"],
+  "features": [
+    {
+      "name": "Markdown 编辑器",
+      "description": "所见即所得编辑 Markdown，支持源码、分栏、预览视图与大纲导航",
+      "code": "editor",
+      "cmds": ["markdown", "md", "编辑器", "markdown编辑器", "md编辑器", "markdown editor", "写markdown", "笔记"]
+    },
+    {
+      "name": "打开 Markdown 文件",
+      "description": "把 .md 文件拖到启动器或从剪贴板进入，直接打开编辑",
+      "code": "open_file",
+      "cmds": [{ "type": "file", "extensions": [".md"] }]
+    }
+  ],
+  "clipboardRules": [
+    {
+      "name": "Markdown 文件",
+      "pattern": "剪贴板中复制的 .md 文件（忽略大小写）",
+      "example": "D:\\notes\\README.md",
+      "action": "打开 Markdown 文件并编辑",
+      "matchType": "file",
+      "extensions": [".md"]
+    }
+  ],
+  "config": {
+    "fontSize": 16.5,
+    "contentWidth": 780,
+    "autoDraft": true,
+    "showLineMarker": true
+  },
+  "changelog": [
+    {
+      "version": "1.2.1",
+      "date": "2026-11-04",
+      "notes": "新增剪贴板 Markdown 文件快捷识别：复制 .md 文件后呼出 ToolZen，可直接打开编辑。文件匹配忽略大小写并排除文件夹，混合复制时仅载入匹配的 .md 文件；按插件名打开时也可携带剪贴板中的 Markdown 文件。"
+    },
+    {
+      "version": "1.2.0",
+      "notes": "修复在启动器里输入关键词（如 mar 命中 markdown）唤出插件时，搜索词被当成正文写进新建文档的问题。Notion 回写改为真正的增量同步：按块级差异只改动过的内容，callout、折叠块、子页面、子数据库、同步块与公式等 Markdown 表达不了的结构原样保留，不再整页删除重建。修复回写后块顺序错乱、同一段内容重复出现、改几个字导致块 id 变化（评论与引用丢失）。新增双击标题栏分离为独立窗口，文档内容、未保存修改、光标与滚动位置、Notion 页面关联一并带过去。修复长文档滚动后正文区域变空白、编辑器底部留白点击无法聚焦、新建文档欢迎页遮盖编辑区。抽屉把手加宽至 24px 并提高对比度，常驻可见。"
+    },
+    {
+      "version": "1.1.0",
+      "notes": "新增 Notion 集成：多账户连接、左侧抽屉浏览与刷新页面列表，可直接编辑 Notion 页面并增量回写（Markdown 表达不了的块原样保留，不再整页删除）；传输期间加遮罩并锁定编辑；Notion 文档的草稿会记住页面关联，恢复后继续写回原页面。新增点击标题直接改名、编辑器底部留白可点击聚焦、非编辑区右键交还宿主。修复 Ctrl+S 弹出两次保存对话框、新建文档后无法直接输入、恢复草稿退化为本地另存为。更换应用图标。"
+    },
+    {
+      "version": "1.0.0",
+      "notes": "首个版本：所见即所得 Markdown 编辑、源码/分栏/预览视图、大纲导航、查找替换、图片粘贴落盘、草稿恢复与 HTML 导出。"
+    }
+  ]
+}

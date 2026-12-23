@@ -1,0 +1,636 @@
+{
+  "schemaVersion": 1,
+  "plugins": [
+    {
+      "manifest": {
+        "code": "ai_translate",
+        "name": "AI 翻译",
+        "version": "1.0.0",
+        "description": "基于 GLM-4.7-Flash 的流式 AI 翻译。支持多目标语言、自动识别源语言、保留原文 Markdown 与占位符格式，译文可一键复制。",
+        "author": "ToolZen",
+        "entry": "index.js",
+        "runtime": "vue",
+        "category": "效率办公",
+        "icon": "🌐",
+        "keywords": [
+          "translate",
+          "翻译",
+          "ai翻译",
+          "英文翻译",
+          "中译英",
+          "glm"
+        ],
+        "tags": [
+          "AI",
+          "翻译",
+          "效率"
+        ],
+        "permissions": [
+          "network:fetch",
+          "clipboard:read",
+          "clipboard:write"
+        ],
+        "requires": [
+          "network:fetch"
+        ],
+        "optional": [
+          "clipboard:read",
+          "clipboard:write"
+        ],
+        "features": [
+          {
+            "name": "AI 翻译",
+            "description": "用 GLM-4.7-Flash 流式翻译文本",
+            "code": "translate",
+            "cmds": [
+              "翻译",
+              "fy",
+              "translate",
+              "ai翻译",
+              {
+                "type": "over",
+                "minLength": 8,
+                "maxLength": 8000
+              }
+            ]
+          }
+        ],
+        "clipboardRules": [
+          {
+            "name": "外文文本",
+            "pattern": "至少两个词、不含中日韩字符的外文句子",
+            "example": "The quick brown fox jumps over the lazy dog",
+            "action": "调用 AI 翻译",
+            "matchType": "regex",
+            "regex": "^(?![\\[{<])(?=[\\s\\S]{8,}$)[^\\u4e00-\\u9fff\\u3040-\\u30ff\\uac00-\\ud7af\\s]+\\s+[A-Za-z\\u00c0-\\u024f\\u0370-\\u03ff\\u0400-\\u04ff][^\\u4e00-\\u9fff\\u3040-\\u30ff\\uac00-\\ud7af]*$"
+          }
+        ],
+        "config": {
+          "targetLang": "zh",
+          "model": "glm-4.7-flash",
+          "stream": true,
+          "temperature": 0.3
+        },
+        "homepage": "https://docs.toolzen.top/api/plugin-api.html",
+        "changelog": [
+          {
+            "version": "1.0.0",
+            "notes": "首个版本：流式翻译、多目标语言、格式保留、重试与设置面板。"
+          }
+        ]
+      },
+      "sourceDir": "fanyi",
+      "sourceCommit": "93d564fb90028146672ec91cebf30077cdb9b935",
+      "publishedAt": "2026-12-23T08:52:26.754Z",
+      "sizeBytes": 16199,
+      "sha256": "541cc7821e3e980a0abb493c3504b54696ba7f3c4a2b9c66b311f0d9a869d756"
+    },
+    {
+      "manifest": {
+        "code": "bulk_rename",
+        "name": "批量重命名",
+        "version": "2.0.6",
+        "description": "复制多个文件后呼出主窗体即可识别并批量改名：查找替换、插入内容、自动编号、手动编辑四种方式，全程实时预览、冲突检测、序号格式化与一键撤销。",
+        "author": "Alone",
+        "entry": "index.js",
+        "runtime": "vue",
+        "category": "效率办公",
+        "icon": "icon.png",
+        "keywords": [
+          "rename",
+          "重命名",
+          "批量",
+          "文件",
+          "编号",
+          "renamer",
+          "改名"
+        ],
+        "tags": [
+          "文件",
+          "批量",
+          "效率"
+        ],
+        "permissions": [
+          "file:dialog",
+          "file:read",
+          "file:write",
+          "clipboard:read",
+          "clipboard:write"
+        ],
+        "features": [
+          {
+            "name": "批量重命名",
+            "description": "复制文件后呼出，按查找替换、插入内容、自动编号或手动编辑批量改名",
+            "code": "main",
+            "cmds": [
+              "重命名",
+              "批量重命名",
+              "rename",
+              "改名",
+              {
+                "type": "file"
+              },
+              {
+                "type": "regex",
+                "match": "^(?:[A-Za-z]:[\\\\/]|\\\\\\\\|/)[^\\n]*(?:\\n(?:[A-Za-z]:[\\\\/]|\\\\\\\\|/)[^\\n]*)*$",
+                "flags": ""
+              }
+            ]
+          }
+        ],
+        "clipboardRules": [
+          {
+            "name": "复制的文件",
+            "pattern": "剪贴板中是文件或文件夹列表（绝对路径）",
+            "example": "D:\\photos\\IMG_0001.jpg",
+            "action": "打开批量重命名并载入这些文件",
+            "matchType": "file"
+          },
+          {
+            "name": "文件路径列表文本",
+            "pattern": "一行或多行绝对路径（复制为路径 / 从编辑器粘贴）",
+            "example": "D:\\photos\\IMG_0001.jpg\nD:\\photos\\IMG_0002.jpg",
+            "action": "打开批量重命名并载入这些文件",
+            "matchType": "regex",
+            "regex": "^(?:[A-Za-z]:[\\\\/]|\\\\\\\\|/)[^\\n]*(?:\\n(?:[A-Za-z]:[\\\\/]|\\\\\\\\|/)[^\\n]*)*$",
+            "regexFlags": "i"
+          }
+        ],
+        "config": {
+          "rememberRules": true,
+          "defaultSort": "name-asc"
+        },
+        "changelog": [
+          {
+            "version": "2.0.5",
+            "notes": "修复：序号类型选「中文数字」或「字母」时，若「开始序号」或「步长」填了能解析成 Infinity 的值（如 1e999），渲染到第二行起会陷入无限循环——界面卡在加载中、CPU 单核跑满、内存持续增长直到进程崩溃。根因是 `Number(x) || 1` 挡不住 Infinity（Infinity 为真值，兜底不生效），而中文数字与字母的进制转换循环没有终止条件。现已改为按有限性判断取值，并给两处转换循环加上界；补位宽度同样做了收敛"
+          },
+          {
+            "version": "2.0.4",
+            "notes": "换用自定义插件图标：icon.png（蓝色圆角方块 + 文稿 A→B + 铅笔，256×256 随包上传，清单 icon 指向包内相对路径）"
+          },
+          {
+            "version": "2.0.3",
+            "notes": "移除插件界面里的「识别诊断」与「宿主能力」入口及弹层：这两块是开发调试信息，不该出现在插件里（模块已存档到 .tools/removed-host-panels，需要时可回滚）；头部只保留「重新识别」"
+          },
+          {
+            "version": "2.0.2",
+            "notes": "压缩自动编号面板：编号设置卡片改为两列网格、字段标签与输入同行、效果行并为卡片底注，卡片高度 267→126px、规则面板 344→184px（751×517 下列表从只能看到 2 行恢复到 4 行）；修掉「固定位数」后缀压在数字上的问题"
+          },
+          {
+            "version": "2.0.1",
+            "notes": "修复撤销报「路径未授权」：撤销的源路径是改名后的新名字、选文件夹时改的是展开出来的子路径，二者都属于插件派生路径，必须在 rename 前先 file.grant 登记；同时撤销支持部分成功并说明失败原因；头部改为单行（来源信息移到悬停提示）"
+          },
+          {
+            "version": "2.0.0",
+            "notes": "接入官方文件能力：声明 file:read / file:write，支持剪贴板文件快捷识别（matchType: \"file\" 与 file 指令）、enterAction.files、api.readClipboardFiles、api.getPathForFile，以及 file.scan / exists / grant / rename / reveal 的官方信封契约；诊断面板升级为宿主能力矩阵"
+          },
+          {
+            "version": "1.2.0",
+            "notes": "新增「识别诊断」面板（如实列出宿主当前暴露的能力并给出结论）；新增「粘贴文件进插件窗口」入口；路径文本解析兼容一行多个带引号路径与 uri-list"
+          },
+          {
+            "version": "1.1.0",
+            "notes": "按需求移除智能重命名、重做界面；新增「识别剪贴板文件」入口与路径文本识别、宿主接口清单弹层"
+          },
+          {
+            "version": "1.0.0",
+            "notes": "首个版本：多种重命名模式、实时预览与差异高亮、冲突检测、序号格式化与撤销"
+          }
+        ]
+      },
+      "sourceDir": "rename",
+      "sourceCommit": "93d564fb90028146672ec91cebf30077cdb9b935",
+      "publishedAt": "2026-12-23T08:52:26.754Z",
+      "sizeBytes": 104041,
+      "sha256": "c9381079efae8f122fb046044e898d9f9e8a3e3dd8b1afe2c168a8a3b9cffb0c"
+    },
+    {
+      "manifest": {
+        "code": "edit_hosts",
+        "name": "hosts 切换",
+        "version": "1.0.0",
+        "description": "查看并管理系统 hosts 文件：按开发、测试、生产等环境保存配置，一键写入系统 hosts，支持自定义分组与只读查看。",
+        "author": "Developer",
+        "entry": "index.js",
+        "runtime": "vue",
+        "category": "开发工具",
+        "icon": "icon.png",
+        "keywords": [
+          "hosts",
+          "hosts切换",
+          "修改hosts",
+          "域名映射",
+          "开发环境",
+          "edit hosts"
+        ],
+        "tags": [
+          "开发工具",
+          "系统",
+          "配置"
+        ],
+        "permissions": [
+          "file:read",
+          "file:read-content",
+          "file:write"
+        ],
+        "features": [
+          {
+            "name": "hosts 切换",
+            "description": "查看系统 hosts 文件内容，管理多套环境配置并写入系统 hosts",
+            "code": "main",
+            "cmds": [
+              "hosts",
+              "hosts切换",
+              "修改hosts",
+              "edit hosts"
+            ]
+          }
+        ],
+        "clipboardRules": [],
+        "config": {
+          "hostsPath": ""
+        },
+        "changelog": [
+          {
+            "version": "1.0.0",
+            "notes": "首个版本：查看系统 hosts、分环境配置、一键写入、自定义分组与帮助说明"
+          }
+        ]
+      },
+      "sourceDir": "editHosts",
+      "sourceCommit": "93d564fb90028146672ec91cebf30077cdb9b935",
+      "publishedAt": "2026-12-23T08:52:26.754Z",
+      "sizeBytes": 131949,
+      "sha256": "76b523b5f3da53b4b4555bf650702c3b05c1042253ddede89433a6b9c9e568e3"
+    },
+    {
+      "manifest": {
+        "code": "markdown_editor",
+        "name": "Markdown 编辑器",
+        "version": "1.2.1",
+        "description": "Typora 风格的 Markdown 编辑器：所见即所得排版，提供所见即所得、源码、分栏、预览四种视图并共用同一份文档，支持大纲导航、查找替换、图片自动存入 assets、草稿恢复与导出带样式的单文件 HTML。",
+        "author": "Developer",
+        "entry": "index.js",
+        "runtime": "vue",
+        "category": "效率办公",
+        "icon": "icon.png",
+        "keywords": [
+          "markdown",
+          "md",
+          "编辑器",
+          "markdown编辑器",
+          "typora",
+          "所见即所得",
+          "笔记",
+          "文档",
+          "editor",
+          "markdown editor"
+        ],
+        "tags": [
+          "Markdown",
+          "编辑器",
+          "文档",
+          "写作",
+          "效率"
+        ],
+        "permissions": [
+          "file:dialog",
+          "file:read",
+          "file:read-content",
+          "file:write",
+          "clipboard:read",
+          "clipboard:write",
+          "network:fetch"
+        ],
+        "features": [
+          {
+            "name": "Markdown 编辑器",
+            "description": "所见即所得编辑 Markdown，支持源码、分栏、预览视图与大纲导航",
+            "code": "editor",
+            "cmds": [
+              "markdown",
+              "md",
+              "编辑器",
+              "markdown编辑器",
+              "md编辑器",
+              "markdown editor",
+              "写markdown",
+              "笔记"
+            ]
+          },
+          {
+            "name": "打开 Markdown 文件",
+            "description": "把 .md 文件拖到启动器或从剪贴板进入，直接打开编辑",
+            "code": "open_file",
+            "cmds": [
+              {
+                "type": "file",
+                "extensions": [
+                  ".md"
+                ]
+              }
+            ]
+          }
+        ],
+        "clipboardRules": [
+          {
+            "name": "Markdown 文件",
+            "pattern": "剪贴板中复制的 .md 文件（忽略大小写）",
+            "example": "D:\\notes\\README.md",
+            "action": "打开 Markdown 文件并编辑",
+            "matchType": "file",
+            "extensions": [
+              ".md"
+            ]
+          }
+        ],
+        "config": {
+          "fontSize": 16.5,
+          "contentWidth": 780,
+          "autoDraft": true,
+          "showLineMarker": true
+        },
+        "changelog": [
+          {
+            "version": "1.2.1",
+            "date": "2026-11-04",
+            "notes": "新增剪贴板 Markdown 文件快捷识别：复制 .md 文件后呼出 ToolZen，可直接打开编辑。文件匹配忽略大小写并排除文件夹，混合复制时仅载入匹配的 .md 文件；按插件名打开时也可携带剪贴板中的 Markdown 文件。"
+          },
+          {
+            "version": "1.2.0",
+            "notes": "修复在启动器里输入关键词（如 mar 命中 markdown）唤出插件时，搜索词被当成正文写进新建文档的问题。Notion 回写改为真正的增量同步：按块级差异只改动过的内容，callout、折叠块、子页面、子数据库、同步块与公式等 Markdown 表达不了的结构原样保留，不再整页删除重建。修复回写后块顺序错乱、同一段内容重复出现、改几个字导致块 id 变化（评论与引用丢失）。新增双击标题栏分离为独立窗口，文档内容、未保存修改、光标与滚动位置、Notion 页面关联一并带过去。修复长文档滚动后正文区域变空白、编辑器底部留白点击无法聚焦、新建文档欢迎页遮盖编辑区。抽屉把手加宽至 24px 并提高对比度，常驻可见。"
+          },
+          {
+            "version": "1.1.0",
+            "notes": "新增 Notion 集成：多账户连接、左侧抽屉浏览与刷新页面列表，可直接编辑 Notion 页面并增量回写（Markdown 表达不了的块原样保留，不再整页删除）；传输期间加遮罩并锁定编辑；Notion 文档的草稿会记住页面关联，恢复后继续写回原页面。新增点击标题直接改名、编辑器底部留白可点击聚焦、非编辑区右键交还宿主。修复 Ctrl+S 弹出两次保存对话框、新建文档后无法直接输入、恢复草稿退化为本地另存为。更换应用图标。"
+          },
+          {
+            "version": "1.0.0",
+            "notes": "首个版本：所见即所得 Markdown 编辑、源码/分栏/预览视图、大纲导航、查找替换、图片粘贴落盘、草稿恢复与 HTML 导出。"
+          }
+        ]
+      },
+      "sourceDir": "markdown",
+      "sourceCommit": "93d564fb90028146672ec91cebf30077cdb9b935",
+      "publishedAt": "2026-12-23T08:52:26.754Z",
+      "sizeBytes": 368906,
+      "sha256": "1e8ae184040ba56324ed548a65baef6673aa904ca452f846cabb218519ec6a96"
+    },
+    {
+      "manifest": {
+        "code": "port_liberation",
+        "name": "端口释放大师",
+        "version": "1.0.0",
+        "description": "扫描本机所有监听端口，展示占用进程的 CPU、内存、监听地址与启动时间，支持搜索、协议与范围筛选、分页管理和一键结束进程释放端口，并可调用 AI 分析端口风险。",
+        "author": "Developer",
+        "entry": "index.js",
+        "runtime": "vue",
+        "category": "开发工具",
+        "icon": "icon.svg",
+        "keywords": [
+          "端口",
+          "端口占用",
+          "端口释放",
+          "进程",
+          "kill",
+          "port",
+          "devtool"
+        ],
+        "tags": [
+          "开发工具",
+          "系统",
+          "端口"
+        ],
+        "permissions": [
+          "ai:chat"
+        ],
+        "optional": [
+          "ai:chat"
+        ],
+        "features": [
+          {
+            "name": "端口释放大师",
+            "description": "扫描本机监听端口，定位占用进程并一键释放",
+            "code": "main",
+            "cmds": [
+              "端口",
+              "端口释放",
+              "端口占用",
+              "释放端口",
+              "port",
+              "kill port",
+              "端口大师"
+            ]
+          }
+        ],
+        "clipboardRules": [],
+        "config": {
+          "refreshInterval": 8000
+        },
+        "homepage": "https://docs.toolzen.top/api/plugin-api.html",
+        "changelog": [
+          {
+            "version": "1.0.0",
+            "notes": "首个版本：端口扫描列表、搜索与协议/范围筛选、排序分页、进程详情、结束进程释放端口、AI 智能分析与本地风险规则。"
+          }
+        ]
+      },
+      "sourceDir": "portliberation",
+      "sourceCommit": "93d564fb90028146672ec91cebf30077cdb9b935",
+      "publishedAt": "2026-12-23T08:52:26.754Z",
+      "sizeBytes": 33508,
+      "sha256": "28937648488b2f641c9dfd641c6c77f4be64fd0388c0029dbe93da51bd5fc407"
+    },
+    {
+      "manifest": {
+        "code": "screen_recorder",
+        "name": "屏幕录制",
+        "version": "1.9.0",
+        "description": "全屏、窗口、区域三种录屏模式：三种模式都有倒计时；默认全屏录制，区域在真实桌面上直接框选且框完即在红框内预览该区域并自动展开配置栏，窗口录制选中窗口后在右侧实时预览其画面，全屏可指定录制哪一块屏幕；开始录制弹出浮在桌面最顶层的录像控制器（可拖动、带计时与容量、不被录进画面），停止录制才消失，并自动收起窗口且不被会话重置中断；结束录制自动保存为 MP4（H.264 + AAC）到系统视频目录；支持倒计时、扬声器与麦克风混音、鼠标指针与点击按键高亮，按 F10 结束并保存视频。",
+        "author": "Developer",
+        "entry": "index.js",
+        "runtime": "vue",
+        "category": "系统工具",
+        "icon": "icon.png",
+        "keywords": [
+          "录屏",
+          "录制",
+          "屏幕录制",
+          "录像",
+          "record",
+          "screen",
+          "recorder",
+          "capture"
+        ],
+        "tags": [
+          "录屏",
+          "视频",
+          "效率"
+        ],
+        "permissions": [
+          "screen:capture",
+          "file:dialog",
+          "file:read",
+          "file:write",
+          "clipboard:write"
+        ],
+        "features": [
+          {
+            "name": "屏幕录制",
+            "description": "全屏 / 窗口 / 区域录屏，支持倒计时、声音与操作录制",
+            "code": "main",
+            "cmds": [
+              "录屏",
+              "屏幕录制",
+              "录制",
+              "录像",
+              "record",
+              "screen record",
+              "recorder"
+            ]
+          }
+        ],
+        "clipboardRules": [],
+        "config": {
+          "defaultMode": "fullscreen",
+          "countdown": 3,
+          "fps": 30,
+          "quality": "high"
+        },
+        "changelog": [
+          {
+            "version": "1.9.0",
+            "notes": "修四处界面问题并精简设置页。①倒计时遮罩原先只盖住内容区，顶部模式 Tab 栏与右侧配置栏都露在外面，用户能在倒计时期间切模式、改配置；现在遮罩铺满整个插件窗口。②点已激活的 Tab 不再重新加载（以前会重新取流，画面黑一下）。③结果页禁用整个顶栏：结果面板由 stage 决定，切模式换不掉它，会出现「Tab 高亮了、界面还是结果页」的矛盾状态。④窗口与区域模式补上倒计时，并修掉「开始录制时界面不收起来」——宿主可把插件页放进独立窗口（双击插件顶栏即分离），而原先只调 hideMainWindowKeepAlive，它按定义只收主窗体，独立窗口便留在屏幕上；现在按窗口类型分派，独立窗口用 minimizePluginWindow 收起、录完用 enterPluginWindow 恢复，并在页面隐藏时改用逐帧驱动，避免帧率从 30fps 掉到 1.3fps。⑤去掉「设置 → 宿主能力」板块：那是开发期对接宿主的清单，用户看不懂接口名，缺能力时改由用到它的位置就地说明"
+          },
+          {
+            "version": "1.8.0",
+            "notes": "修复「设置 60fps 无效」与「窗口录制时目标窗口一改尺寸就卡顿」。根因两条：① MediaRecorder 发现帧尺寸与编码器不一致时会 Flush 并整体重建编码器、插关键帧，而 VP9/H.264 都不支持动态放大尺寸——拖窗口边缘时尺寸每帧都在变，编码器被反复拆建（实测直录成品 28.3fps、关键帧 209 个）。② MediaRecorder 没有 fps 选项，过去 canvas.captureStream(fps) 只是「最多这么频繁地抓」，用户设的 60 从未落到编码节奏上。现在全屏/窗口录制先经一块尺寸稳定的中转画布，并用 captureStream(0) + requestFrame() 按设置的帧率精确投帧（实测设 30 → 29.5fps，设 60 → 50.8fps；关键帧 209 → 13）。画布只在尺寸稳定 400ms 后才跟着变，拖拽不触发重建，窗口最大化后画面仍清晰"
+          },
+          {
+            "version": "1.7.0",
+            "notes": "输出格式改为 MP4（H.264 + AAC）：兼容性更好，Windows 播放器、剪辑软件与手机都能直接播放。此前候选表里虽然写了 MP4，但用的是简写 codec（h264,aac），Chromium 并不认，所以一直落到 WebM。现在改用完整的 RFC 6381 写法（avc1.640028,mp4a.40.2 等），并按 High → Main → Baseline 依次降级；MP4 完全不可用时才退回 WebM。注意：mimeType 里必须写明音频编码，否则 Chromium 会把 Opus 塞进 MP4 壳（看着像 MP4，实际兼容性比 WebM 还差），这一点已用 ffprobe 验证为真 H.264 + AAC。MP4 自带正确时长，不再需要 WebM 的时长修补"
+          },
+          {
+            "version": "1.6.0",
+            "notes": "结束录制后自动保存：录完直接写入系统视频目录下的「录屏」子目录（Windows 视频 / macOS 影片 / Linux XDG 视频目录），结果页保留「另存为」可再存一份。设置页可开关自动保存并更改目标目录；宿主未提供系统目录时用你选择的目录，两者都没有时如实提示「未找到目录、录像还在内存里」，绝不静默丢文件。自动保存失败会写明原因并保留手动保存入口。注意：新增 file:write 权限（自动保存落盘需要），客户端需重新加载插件以应用新权限"
+          },
+          {
+            "version": "1.5.4",
+            "notes": "修复副屏无法框选区域：宿主原先按「所有显示器并集」建一个选区覆盖层，而 Windows 会把超出单块屏的窗口夹回主屏工作区（实测请求 2927x1029 只得到 1649x974），副屏上因此没有覆盖层。宿主已改为「一块屏一个覆盖层」并按来源屏换算坐标（客户端需更新到对应版本）；插件侧坐标换算本来就是多屏正确的，本次不改逻辑，只补文档与说明"
+          },
+          {
+            "version": "1.5.3",
+            "notes": "修复视频封面是插件画面：起录改成晚于收起窗口，并等画面里不再有插件窗口才起 MediaRecorder（首帧就是封面）。顺序现在是「注册 F10 → 弹控制器 → 收起窗口 → 等画面稳定 → 起录」；等待判据是时间（100ms ≈ 30fps 下 3 帧）与真实新帧两条都满足，并有总预算兜底不会卡住。降级路径（收不起窗口）不白等；等待期间按 F10 或插件被切走都有防护，不会出现「界面回了结果页但录制还在跑」"
+          },
+          {
+            "version": "1.5.2",
+            "notes": "修复「点开始录制后控制器不出现」：置顶悬浮窗在主窗口里开不出来（宿主侧解析插件身份时丢了 pluginCode，已在宿主 6452a92 修复），并补上端到端回归（真实客户端验开窗/推状态/关窗）。若客户端版本低于该提交，本功能仍不生效——请更新客户端"
+          },
+          {
+            "version": "1.5.1",
+            "notes": "对接宿主已开放的置顶悬浮窗能力（api.floatWindow）：开始录制时控制器真的浮在桌面最上层，可拖动、不被录进画面，停止录制才消失。修复控制器与主窗口失联时不会改口的问题（原先只写了「连通」没有「断开」，那句「与录制窗口失联」永远不会出现，用户会对着停在 00:12 的控制条以为还在录）"
+          },
+          {
+            "version": "1.5.0",
+            "notes": "开始录制时弹出浮在桌面最顶层的录像控制器（可拖动、显示计时与容量、提示 F10），停止录制才消失；控制器自带「结束」按钮，即使全局 F10 被别的应用占用也能可靠停止；该窗口排除自身采集，不会被录进成品画面；宿主未开放置顶窗能力时自动退回窗口内控制条，不报错"
+          },
+          {
+            "version": "1.4.0",
+            "notes": "窗口录制选中窗口后，右侧实时预览该窗口画面（含标题与实时分辨率），不再只有列表；区域录制框选完成后自动展开右侧配置栏，并在红框内实时预览该区域画面（复用录制的裁剪代码，所见即所得）；修复窗口模式下点第一个窗口毫无反应（默认已选中却被早退跳过，导致预览永远空白）"
+          },
+          {
+            "version": "1.3.0",
+            "notes": "默认选中全屏录制（模式不再跨次记忆，画质/帧率/声音/操作照常记住）。开始录制时收起主窗口并用 hideMainWindowKeepAlive 保持会话，避免 30 秒后被会话重置卸载导致录制中断；结束录制才解除并恢复窗口。修复全局 F10 因解构错槽位而静默失效（收起窗口后将无法结束录制）"
+          },
+          {
+            "version": "1.2.0",
+            "notes": "接入宿主 screen:capture：区域录制改为在真实桌面上直接框选（透明覆盖层），窗口录制可用真实窗口枚举，扬声器勾选真正生效（系统回环音频），录制期间抑制会话重置避免中断；旧宿主自动退回原降级路径"
+          },
+          {
+            "version": "1.1.0",
+            "notes": "修复：全屏录制不再录到所有屏幕。宿主未开放屏幕枚举时，改由显示器清单自造采集源 id（screen:<下标>:0）锁定单块屏幕；多屏时可选屏幕、默认主屏，并按实际分辨率自动校正映射"
+          },
+          {
+            "version": "1.0.0",
+            "notes": "首个版本：全屏 / 窗口 / 区域三种录制模式，倒计时、扬声器与麦克风混音、鼠标指针与点击按键高亮、录制中悬浮控制条与 F10 结束"
+          }
+        ]
+      },
+      "sourceDir": "screenRecording",
+      "sourceCommit": "93d564fb90028146672ec91cebf30077cdb9b935",
+      "publishedAt": "2026-12-23T08:52:26.754Z",
+      "sizeBytes": 108808,
+      "sha256": "63a570cc36e202b607a25459d80d53e54947ed44afc1ffadee9b71290b206f14"
+    },
+    {
+      "manifest": {
+        "code": "tcipher_decoder",
+        "name": "TCipher 解码器",
+        "version": "1.0.0",
+        "description": "解码 TCipher 分片密文，并展示原始文本、URL 解码结果和查询参数",
+        "author": "Developer",
+        "entry": "index.js",
+        "runtime": "vue",
+        "category": "开发工具",
+        "icon": "TC",
+        "keywords": [
+          "tcipher",
+          "decode",
+          "decoder",
+          "解码",
+          "密文"
+        ],
+        "tags": [
+          "解码",
+          "文本",
+          "开发工具"
+        ],
+        "permissions": [
+          "clipboard:read",
+          "clipboard:write"
+        ],
+        "features": [
+          {
+            "name": "TCipher 解码",
+            "description": "还原 TCipher 分片密文并解析 URL 参数",
+            "code": "decode",
+            "cmds": [
+              "tcipher",
+              "TCipher 解码",
+              {
+                "type": "regex",
+                "match": "^V\\d+\\.\\d+\\.\\d+@@[A-Za-z0-9+/=@\\s]{16,}$",
+                "flags": ""
+              }
+            ]
+          }
+        ],
+        "clipboardRules": [
+          {
+            "name": "TCipher 密文",
+            "pattern": "以 Vx.x.x@@ 开头的 TCipher 密文",
+            "example": "V1.1.0@@JGUGxhdCUyVG91cmw9...",
+            "action": "打开 TCipher 解码器",
+            "matchType": "regex",
+            "regex": "^V\\d+\\.\\d+\\.\\d+@@[A-Za-z0-9+/=@\\s]{16,}$",
+            "regexFlags": ""
+          }
+        ],
+        "config": {},
+        "changelog": [
+          {
+            "version": "1.0.0",
+            "date": "2026-08-28",
+            "notes": "首个版本，支持 TCipher 解码、URL 解码、参数表和剪贴板快捷识别"
+          }
+        ]
+      },
+      "sourceDir": "tcipher",
+      "sourceCommit": "93d564fb90028146672ec91cebf30077cdb9b935",
+      "publishedAt": "2026-12-23T08:52:26.754Z",
+      "sizeBytes": 9445,
+      "sha256": "5234c73a8646d826be9a10d643b2250bf14455ce9af41a1166a92f4dcd7e25ae"
+    }
+  ]
+}
