@@ -92,7 +92,7 @@ export function getPortSupport(api) {
   return {
     list: Boolean(list),
     kill: Boolean(kill),
-    declaredList: hasCapability(api, 'ports:list'),
+    declaredList: hasCapability(api, 'ports:read'),
     declaredKill: hasCapability(api, 'ports:kill')
   }
 }
@@ -185,43 +185,6 @@ export function getPlatform(api) {
   if (typeof navigator !== 'undefined' && /Win/i.test(navigator.userAgent)) return 'win32'
   if (typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)) return 'darwin'
   return 'linux'
-}
-
-/** 当前宿主是否支持 AI 对话。 */
-export function isAiAvailable(api) {
-  if (!api || typeof api.ai !== 'function') return false
-  if (typeof api.hasCapability === 'function' && !hasCapability(api, 'ai:chat')) return false
-  return true
-}
-
-/** 发起流式 AI 请求，返回可中止的调用对象。 */
-export function createAiRequest(api, messages, onDelta) {
-  if (!isAiAvailable(api)) {
-    throw new PortApiError('宿主未开放 AI 能力（ai:chat），无法进行智能分析', 'unsupported')
-  }
-  let deltaCount = 0
-  const call = api.ai(
-    { messages, stream: true, reasoningEffort: 'low' },
-    (chunk) => {
-      const delta = String(chunk?.delta || '')
-      if (!delta) return
-      deltaCount += delta.length
-      onDelta(delta)
-    }
-  )
-  return {
-    promise: call,
-    abort: () => {
-      try {
-        call?.abort?.()
-      } catch {
-        // 宿主实现可能没有 abort，忽略即可。
-      }
-    },
-    get length() {
-      return deltaCount
-    }
-  }
 }
 
 /** 主题监听，返回取消函数。 */
